@@ -7,7 +7,11 @@ import { validateGraph } from './blueprint';
 export class ProjectsService {
   constructor(private readonly db: PrismaService) {}
   list(userId: string) {
-    return this.db.project.findMany({ where: { ownerId: userId }, orderBy: { updatedAt: 'desc' } });
+    // The project list does not need to load potentially large Blueprint documents.
+    return this.db.project.findMany({
+      where: { ownerId: userId }, orderBy: { updatedAt: 'desc' },
+      select: { id: true, name: true, description: true, revision: true, updatedAt: true },
+    });
   }
   create(userId: string, dto: CreateProjectDto) {
     return this.db.project.create({ data: { ownerId: userId, name: dto.name, description: dto.description ?? '' } });
@@ -29,7 +33,8 @@ export class ProjectsService {
   }
   async blueprint(userId: string, id: string) {
     const project = await this.get(userId, id);
-    return { revision: project.revision, ...project.blueprint as object };
+    // The concurrency token is owned by the database column.
+    return { ...project.blueprint as object, revision: project.revision };
   }
   async saveBlueprint(userId: string, id: string, dto: SaveBlueprintDto) {
     validateGraph(dto.nodes, dto.edges);
