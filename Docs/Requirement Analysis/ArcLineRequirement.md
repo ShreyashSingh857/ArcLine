@@ -202,6 +202,8 @@ ArcLine shall allow developers to introduce custom modules.
 - Allow verified modules to be added to personal projects.
 - Allow users to keep custom modules private.
 - Allow eligible modules to be submitted for publication.
+- Default new uploads to public visibility and clearly display this choice before submission. Allow users to choose private visibility before uploading.
+- Support personal and team ownership for private modules. Enforce permissions on discovery, source downloads and build access.
 
 **Priority:** High
 
@@ -218,6 +220,8 @@ ArcLine shall provide a central registry for reusable modules.
 - Store module metadata and versions.
 - Associate modules with their authors.
 - Support public and private module visibility.
+- Keep public visibility distinct from publication status. Validate and review eligible submissions before making them publicly discoverable.
+- Keep source buckets private and authorize access through ModuleHub.
 - Allow authors to publish new versions.
 - Validate modules before publication.
 - Track module usage and downloads.
@@ -403,6 +407,43 @@ ArcLine may provide an AI assistant to help users understand and resolve build p
 - Avoid exposing secrets in AI requests.
 
 **Priority:** Future Enhancement
+
+---
+
+## FR-17 — Teams and Project Collaboration
+
+- Support individual user accounts and personal projects.
+- Allow users to create teams, invite members and manage membership according to roles.
+- Allow a project to belong to a team. Authorize project, blueprint, build and artifact access using current membership and permissions.
+- Handle concurrent blueprint saves with revision checks and actionable conflict feedback.
+
+**Priority:** High
+
+---
+
+## FR-18 — AI Blueprint Suggestions
+
+- Explain compatibility issues and suggest module, connection or configuration changes using relevant contract metadata.
+- Display suggestions as proposals with reasons. Require user approval before applying changes.
+- Revalidate accepted changes with the deterministic contract validator.
+- Minimize and redact data sent to the AI provider. Never send secrets.
+- Show clear failures when AI is unavailable. Core editing and validation must continue to work.
+
+**Priority:** High
+
+---
+
+## FR-19 — Build-Time Adapter Generation
+
+- During builds, use supported direct integrations where possible.
+- For supported integration gaps, generate candidate adapter source and tests from documented interfaces.
+- Validate candidates with static checks, contract tests and available integration tests in isolation.
+- Require user review and approval before accepting generated code. Request clarification or fail clearly when semantics are ambiguous or checks fail.
+- Bound generation retries and record validation results. Pin approved source hashes and module versions in the build lock data.
+- Retain generated adapter source with the owning project's build artifacts and enforce project access on retrieval. Define retention and deletion policies for these artifacts. A global adapter registry is not required.
+- Include approved adapter source in exports. Generated applications must run without AI access. Replacements require a new validated build.
+
+**Priority:** High
 
 ---
 
@@ -820,6 +861,18 @@ Responsible for
 - Configuration management
 - Build history
 
+## 5.8 ModuleHub and Storage
+
+ModuleHub runs as a separate backend under `moduleHUB/`. ArcLine and ModuleHub use separate PostgreSQL databases on a shared instance, with distinct credentials. Use separate MinIO buckets for module sources and build artifacts, accessed via the AWS S3 SDK. Store object references and checksums in the owning database. Verify the chosen image before deployment.
+
+## 5.9 ArcEngine and AI
+
+ArcEngine runs asynchronous builds in isolated environments. A build manager tracks status and reliably dispatches jobs. Queue technology and event delivery remain open decisions. AI services provide advisory blueprint suggestions and generate candidate adapters during builds. Approved adapters are pinned and exported. AI output cannot bypass validation or authorization.
+
+## 5.10 Observability
+
+Centralize structured logs from the backend, ModuleHub and build workers, with request and build identifiers and secret redaction. Provide integration points for Prometheus and Grafana. Their deployment and integration are deferred.
+
 ---
 
 # 6. Core User Workflows
@@ -883,6 +936,8 @@ The following stack is a proposed starting point.
 | Version Control | Git, GitHub |
 | CI/CD | GitHub Actions |
 
+Queue, AI provider and exact deployment versions require approval. The table remains a proposed stack except for the storage decisions recorded in the architecture.
+
 ---
 
 # 8. Project Acceptance Criteria
@@ -906,15 +961,17 @@ ArcLine shall be considered functionally complete for its initial supported scop
 - [ ] Official modules have documentation and integration checks.
 - [ ] Core workflows have automated test coverage.
 - [ ] Users cannot access another user's private projects without authorization.
+- [ ] Team members can access projects according to membership and role.
+- [ ] AI suggestions require approval and pass deterministic revalidation.
+- [ ] Build-time generated adapters pass isolated checks, receive approval and are pinned in exports.
+- [ ] Exported applications operate without an AI provider.
 
 ---
 
 # 9. Future Enhancements
 
 - AI-assisted build debugging
-- AI-assisted adapter generation
 - Multi-language module support
-- Team workspaces
 - Real-time collaborative editing
 - Private organization registries
 - Paid module marketplace
