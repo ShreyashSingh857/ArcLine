@@ -26,6 +26,7 @@ ModuleHub owns its module metadata and source storage. A read-only catalog clien
 - Login and refresh return `{accessToken, user: {id, email}}`. Registration accepts email and password. Refresh and logout use the protected cookie flow above.
 - Frontend uses HTTP client interfaces and test doubles while APIs are being implemented. Editor UI state is local until saved. No API imports from dashboard or editor code.
 - Team authorization is a separate service interface within the main backend. Personal projects can be delivered first; team endpoints require coordinated schema and permission review.
+- ModuleHub catalog agreement uses `GET /api/modules` with bearer authorization and returns an array of `{id, name, versionId, version}`. The dashboard uses `NEXT_PUBLIC_MODULEHUB_URL` for the service URL. ModuleHub must validate the token and enforce visibility and ownership. The opt-in development catalog fixture is disabled in production.
 
 ## Verification
 
