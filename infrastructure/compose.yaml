@@ -1,5 +1,44 @@
 name: arcline
+x-modulehub-build: &modulehub-build
+  context: ../moduleHUB/backend
+x-modulehub-env: &modulehub-env
+  DATABASE_URL: postgresql://modulehub_app:${MODULEHUB_DB_PASSWORD:?Set MODULEHUB_DB_PASSWORD}@postgres:5432/modulehub
+  ARCLINE_INTERNAL_URL: http://backend:3001
+  S3_ENDPOINT: http://minio:9000
+  S3_REGION: us-east-1
+  S3_BUCKET: modulehub-modules
+  S3_ACCESS_KEY: modulehub-app
+  S3_SECRET_KEY: ${MODULEHUB_S3_SECRET:-}
+  S3_FORCE_PATH_STYLE: "true"
+  DEMO_SEED_ENABLED: ${DEMO_SEED_ENABLED:-false}
+  NODE_ENV: production
+  PORT: "3002"
 services:
+  modulehub-migrate:
+    profiles: ["apps"]
+    image: arcline-modulehub
+    build: *modulehub-build
+    environment: *modulehub-env
+    command: ["npx", "prisma", "migrate", "deploy"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  modulehub:
+    profiles: ["apps"]
+    image: arcline-modulehub
+    build: *modulehub-build
+    environment: *modulehub-env
+    depends_on:
+      modulehub-migrate:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+      backend:
+        condition: service_started
+    ports:
+      - "127.0.0.1:3002:3002"
+
   backend:
     profiles: ["apps"]
     build:
@@ -24,11 +63,14 @@ services:
       dockerfile: ../infrastructure/Dockerfile.dashboard
       args:
         API_INTERNAL_URL: http://backend:3001
+        MODULEHUB_INTERNAL_URL: http://modulehub:3002
+        NEXT_PUBLIC_ENABLE_DEMO_CREDENTIALS: ${ENABLE_DEMO_CREDENTIALS:-false}
     environment:
       API_INTERNAL_URL: http://backend:3001
       PORT: "3000"
     depends_on:
       - backend
+      - modulehub
     ports:
       - "127.0.0.1:3000:3000"
 
@@ -56,7 +98,7 @@ services:
         max-file: "3"
 
   minio-volume-init:
-    profiles: ["storage"]
+    profiles: ["storage", "apps"]
     image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
     user: "0:0"
     command: ["chown", "100:101", "/data"]
@@ -64,7 +106,7 @@ services:
       - miniodata:/data
 
   minio:
-    profiles: ["storage"]
+    profiles: ["storage", "apps"]
     image: ${MINIO_IMAGE:-alpine/minio@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4}
     pull_policy: never
     depends_on:
@@ -86,7 +128,7 @@ services:
         max-file: "3"
 
   minio-init:
-    profiles: ["storage"]
+    profiles: ["storage", "apps"]
     build:
       context: ./minio
     depends_on:

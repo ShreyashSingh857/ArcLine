@@ -41,8 +41,36 @@ Services should emit JSON logs to stdout with request and build IDs and redact s
 
 ## Application containers
 
-Set a unique `JWT_SECRET` of at least 32 characters in `.env`. Use URL-safe random database passwords for the Compose connection URL. Then run `docker compose --profile apps build` and `docker compose up -d postgres`. Apply committed migrations with `docker compose --profile apps run --rm backend npx prisma migrate deploy`, then start the application using `docker compose --profile apps up -d`. Open http://localhost:3000.
+From the repository root, configure infrastructure/.env using .env.example.
+Set unique URL-safe local secrets, then run:
 
-The dashboard proxies `/api` to the backend over the Compose network. Its rewrite target is set at image build time. The backend uses the ArcLine database role and accepts the dashboard origin. These containers are for local development; production needs TLS, secret management, hardened images and an appropriate deployment review.
+```powershell
+docker compose -f infrastructure/compose.yaml --profile apps up -d --build
+docker compose -f infrastructure/compose.yaml --profile apps ps -a
+```
 
-The initialization script does not rerun on existing volumes. Back up data and review migrations before changing an existing installation. Do not delete volumes to apply changes.
+Open http://localhost:3000 and select ModuleHub after signing in.
+Compose applies ModuleHub migrations automatically. Apply main backend migrations
+with docker compose -f infrastructure/compose.yaml --profile apps run --rm backend npx prisma migrate deploy
+when required, before starting the application against an existing database.
+
+Set ENABLE_DEMO_CREDENTIALS=true to include the credential-fill buttons in the
+dashboard build and DEMO_SEED_ENABLED=true for labeled example listings.
+These options are for local testing only. Rebuild the dashboard after changing
+the credential flag. Register the demo account once before signing in.
+
+The dashboard proxies /api to ArcLine and /hub-api to ModuleHub. ModuleHub
+validates ArcLine access tokens and stores private archives through scoped S3
+credentials. Use a maintained storage service such as AWS S3 for production.
+The containers are for local development; production needs TLS, secret
+management and a deployment review.
+
+Initialization scripts only run on new PostgreSQL volumes. Back up and review
+migrations before changing an existing installation. Do not delete volumes to
+apply changes.
+
+## Verification
+
+Run `node scripts/smoke-modulehub.mjs` against an isolated deployment, setting
+ARCLINE_TEST_URL if needed. The script creates accounts and uploads public and
+private test modules. It checks authorization, source downloads and discussions.
