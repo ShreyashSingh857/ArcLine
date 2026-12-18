@@ -9,22 +9,27 @@ ArcLine is a visual software composition platform for building applications from
 - [Implementation boundaries](Docs/implementation-boundaries.md)
 - [Requirements](Docs/Requirement%20Analysis/ArcLineRequirement.md)
 - [Delivery roadmap](Docs/roadmaps/delivery-roadmap.md)
+- [Data designer readiness review](Docs/Data-Designer-Readiness.md)
+- [ModuleHub phase 1](Docs/ModuleHub-Phase1.md)
 
 ## Local development
 
 Use Node.js 24 LTS, npm and Docker Compose. Each application has its own lockfile.
 
-1. Copy `infrastructure/.env.example` to `infrastructure/.env` and replace sample passwords with unique local secrets. From `infrastructure/`, run `docker compose up -d postgres`.
-2. Copy `backend/.env.example` to `backend/.env`. Set the database URL to use the `arcline_app` role and its password from infrastructure. Set a random JWT secret of at least 32 characters. Keep `DASHBOARD_ORIGIN=http://localhost:3000` for local development.
-3. From `backend/`, run `npm ci`, `npm run prisma:generate`, `npx prisma migrate deploy`, then `npm run dev`.
-4. From `dashboard/`, run `npm ci` and `npm run dev`. Open http://localhost:3000.
-
-ModuleHub is not implemented yet. For local editor exploration only, set `NEXT_PUBLIC_USE_CATALOG_FIXTURE=true` in `dashboard/.env.local` before starting the dashboard. These development entries are not verified modules. See [infrastructure setup](infrastructure/README.md) for the optional MinIO profile and image review.
+Copy `infrastructure/.env.example` to `infrastructure/.env` and replace sample secrets.
+Follow [infrastructure setup](infrastructure/README.md) for the local-only MinIO image
+and database migrations. Start the applications from the repository root with
+`docker compose -f infrastructure/compose.yaml --profile apps up -d --build`.
+Open http://localhost:3000. ModuleHub uses its own database and private storage bucket.
 
 ## Verification
 
-Run `npm test` and `npm run build` in both application directories. Run `npm run typecheck` in `dashboard/`. Database-backed integration and full end-to-end tests require a running PostgreSQL instance and remain to be completed.
+Run `npm test` in `backend/`, `moduleHUB/backend/` and `dashboard/`. Run builds
+in each directory and `npm run typecheck` in `dashboard/`. The ModuleHub smoke
+script creates accounts and uploads, so run it against an isolated deployment.
 
 ## Current scope
 
-The initial slice covers personal projects, authentication and blueprint editing. Team workflows, ModuleHub backend, ArcEngine builds, AI features and production deployment remain planned.
+The current slice covers personal projects, authentication, blueprint editing
+and ModuleHub catalog, uploads and discussions. Data modeling, generated APIs,
+team workflows, ArcEngine builds, AI assistance and production deployment remain planned.

@@ -17,11 +17,18 @@ export function validateGraph(nodes: unknown[], edges: unknown[]) {
     ids.add(node.id);
   }
   const edgeIds = new Set<string>();
+  const connections = new Set<string>();
   for (const edge of edges) {
     if (!record(edge) || !text(edge.id) || edgeIds.has(edge.id) || !text(edge.source) ||
         !text(edge.target) || !ids.has(edge.source) || !ids.has(edge.target)) {
       throw new BadRequestException('Invalid or duplicate blueprint edge');
     }
+    // Match the editor's connection rules at the authoritative API boundary.
+    const connection = JSON.stringify([edge.source, edge.target]);
+    if (edge.source === edge.target || connections.has(connection)) {
+      throw new BadRequestException('Self connections and duplicate connections are not allowed');
+    }
+    connections.add(connection);
     edgeIds.add(edge.id);
   }
 }
