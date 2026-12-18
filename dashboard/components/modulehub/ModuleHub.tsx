@@ -70,9 +70,9 @@ export function ModuleHub({ token, onBack }: { token: string; onBack: () => void
       <label>Name<input name="name" required maxLength={120} /></label>
       <label>Description<textarea name="description" required maxLength={2000} /></label>
       <label>Version<input name="version" required defaultValue="1.0.0" maxLength={40} /></label>
-      <label>Visibility<select name="visibility" defaultValue="PUBLIC">
-        <option value="PUBLIC">Public — all signed-in users</option>
-        <option value="PRIVATE">Private — only you</option>
+      <label>Visibility<select name="visibility" defaultValue="public">
+        <option value="public">Public — all signed-in users</option>
+        <option value="private">Private — only you</option>
       </select></label>
       <p className={styles.muted}>Public uploads are discoverable by signed-in users. Private uploads remain visible only to you.</p>
       <label>Module ZIP<input type="file" name="file" accept=".zip,application/zip" required /></label>
@@ -107,7 +107,7 @@ export function ModuleHub({ token, onBack }: { token: string; onBack: () => void
       <div className={styles.filters}>
         <label>Search modules<input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by name or description" /></label>
         <label>Visibility<select value={visibility} onChange={e => setVisibility(e.target.value)}>
-          <option value="">All visible</option><option value="PUBLIC">Public</option><option value="PRIVATE">Private</option>
+          <option value="">All visible</option><option value="public">Public</option><option value="private">Private</option>
         </select></label>
       </div>
       <h2>Module catalog</h2><p className={styles.muted}>{loading ? 'Loading…' : visible.length + ' modules'}</p>

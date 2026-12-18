@@ -16,6 +16,8 @@ Verify and configure MinIO first. ModuleHub phase 1 delivers an authenticated mo
 
 All routes below are relative to the ModuleHub `/api` prefix and require a bearer access token.
 
+Visibility values are lowercase `public` and `private`.
+
 | Method and path | Behavior |
 |---|---|
 | `GET /modules` | Return visible listings as an array of `{id, name, description, versionId, version, visibility, ownerId, isDemo}`. |

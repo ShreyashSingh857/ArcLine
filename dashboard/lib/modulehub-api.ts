@@ -1,6 +1,6 @@
 export type HubModule = {
   id: string; name: string; description: string; versionId: string; version: string;
-  visibility: 'PUBLIC' | 'PRIVATE'; ownerId: string; isDemo: boolean;
+  visibility: 'public' | 'private'; ownerId: string; isDemo: boolean;
 };
 export type Reply = { id: string; body: string; authorId: string; createdAt: string };
 export type Thread = Reply & { title: string; replies: Reply[] };
