@@ -1,5 +1,37 @@
 name: arcline
 services:
+  backend:
+    profiles: ["apps"]
+    build:
+      context: ../backend
+      dockerfile: ../infrastructure/Dockerfile.backend
+    environment:
+      DATABASE_URL: postgresql://arcline_app:${ARCLINE_DB_PASSWORD:?Set ARCLINE_DB_PASSWORD}@postgres:5432/arcline
+      JWT_SECRET: ${JWT_SECRET:-}
+      DASHBOARD_ORIGIN: http://localhost:3000
+      PORT: "3001"
+      NODE_ENV: production
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3001:3001"
+
+  dashboard:
+    profiles: ["apps"]
+    build:
+      context: ../dashboard
+      dockerfile: ../infrastructure/Dockerfile.dashboard
+      args:
+        API_INTERNAL_URL: http://backend:3001
+    environment:
+      API_INTERNAL_URL: http://backend:3001
+      PORT: "3000"
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:3000:3000"
+
   postgres:
     image: postgres:17
     environment:
