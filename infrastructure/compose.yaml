@@ -55,9 +55,21 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  minio-volume-init:
+    profiles: ["storage"]
+    image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+    user: "0:0"
+    command: ["chown", "100:101", "/data"]
+    volumes:
+      - miniodata:/data
+
   minio:
     profiles: ["storage"]
-    image: ${MINIO_IMAGE:-minio-image-review-required}
+    image: ${MINIO_IMAGE:-alpine/minio@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4}
+    pull_policy: never
+    depends_on:
+      minio-volume-init:
+        condition: service_completed_successfully
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-arcline-local}
@@ -72,6 +84,18 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+  minio-init:
+    profiles: ["storage"]
+    build:
+      context: ./minio
+    depends_on:
+      - minio
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-arcline-local}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-}
+      MODULEHUB_S3_SECRET: ${MODULEHUB_S3_SECRET:-}
+      ARCLINE_S3_SECRET: ${ARCLINE_S3_SECRET:-}
 
 volumes:
   pgdata:
