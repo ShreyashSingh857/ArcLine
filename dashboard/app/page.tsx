@@ -50,7 +50,7 @@ export default function Dashboard() {
     {!session ? <section className="panel auth">
       <p className="eyebrow">Developer workspace</p><h1>{register ? 'Create an account' : 'Sign in'}</h1>
       <form onSubmit={login}><label>Email<input name="email" type="email" required autoComplete="email" /></label>
-      <label>Password<input name="password" type="password" required minLength={8} autoComplete={register ? 'new-password' : 'current-password'} /></label>
+      <label>Password<input name="password" type="password" required minLength={12} maxLength={128} autoComplete={register ? 'new-password' : 'current-password'} /></label>
       <button disabled={busy}>{register ? 'Register' : 'Sign in'}</button></form>
       <button className="secondary" onClick={() => { setRegister(!register); setError(''); }}>{register ? 'Already registered? Sign in' : 'Create an account'}</button>
     </section> : selected ? <>
