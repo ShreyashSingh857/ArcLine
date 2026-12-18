@@ -1,0 +1,2 @@
+# Container entrypoint scripts require Unix line endings.
+*.sh text eol=lf
