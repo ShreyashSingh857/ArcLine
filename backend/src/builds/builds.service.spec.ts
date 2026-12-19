@@ -5,7 +5,8 @@ jest.mock('../generation/node-prisma.generator', () => ({ generateNodePrisma: je
 
 describe('generation preview', () => {
   const projects = { dataModel: jest.fn() };
-  const builds = new BuildsService(projects as never);
+  const db = { build: { create: jest.fn(), findFirst: jest.fn() } };
+  const builds = new BuildsService(projects as never, db as never);
   beforeEach(() => jest.resetAllMocks());
 
   it('generates only from the requesting user’s saved project model', async () => {
@@ -27,5 +28,20 @@ describe('generation preview', () => {
     projects.dataModel.mockResolvedValue({ schemaVersion: 1, revision: 0, entities: [], relationships: [] });
     await expect(builds.preview('user', 'project')).rejects.toThrow('at least one entity');
     expect(generateNodePrisma).not.toHaveBeenCalled();
+  });
+
+  it('queues an immutable authorized revision without including the revision in the snapshot', async () => {
+    projects.dataModel.mockResolvedValue({ schemaVersion: 1, revision: 4, entities: [{ id: 'e' }], relationships: [] });
+    db.build.create.mockResolvedValue({ id: 'b', revision: 4, status: 'pending' });
+    expect(await builds.create('u', 'p')).toEqual({ id: 'b', revision: 4, status: 'pending' });
+    expect(db.build.create).toHaveBeenCalledWith({ data: { projectId: 'p', revision: 4,
+      snapshot: { schemaVersion: 1, entities: [{ id: 'e' }], relationships: [] } } });
+  });
+
+  it('scopes build status to the project owner', async () => {
+    db.build.findFirst.mockResolvedValue(null);
+    await expect(builds.status('other', 'p', 'b')).rejects.toThrow('Build not found');
+    expect(db.build.findFirst).toHaveBeenCalledWith({ where: { id: 'b', projectId: 'p', project: { ownerId: 'other' } },
+      select: { id: true, revision: true, status: true, error: true, result: true } });
   });
 });
