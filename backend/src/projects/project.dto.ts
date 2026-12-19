@@ -1,4 +1,4 @@
-import { IsArray, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { IsArray, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min, ValidateIf } from 'class-validator';
 
 export class CreateProjectDto {
   @IsString() @IsNotEmpty() @MaxLength(120) name!: string;
@@ -11,6 +11,7 @@ export class UpdateProjectDto {
 }
 
 export class SaveBlueprintDto {
+  @ValidateIf((_object, value) => value !== undefined) @IsIn([1]) schemaVersion?: number;
   @IsInt() @Min(0) revision!: number;
   @IsArray() nodes!: unknown[];
   @IsArray() edges!: unknown[];
