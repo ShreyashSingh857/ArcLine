@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { request, type Session, type Project, type User } from '../lib/api';
 import { BlueprintEditor } from '../components/BlueprintEditor';
+import { DataDesigner } from '../components/DataDesigner';
 import { ModuleHub } from '../components/modulehub/ModuleHub';
 
 export default function Dashboard() {
@@ -64,6 +65,7 @@ export default function Dashboard() {
     </section> : showHub ? <ModuleHub token={session.accessToken} onBack={() => setShowHub(false)} /> : selected ? <>
       <button className="secondary" onClick={() => setSelected(null)}>← Projects</button>
       <h1>{selected.name}</h1><BlueprintEditor projectId={selected.id} token={session.accessToken} />
+      <DataDesigner key={selected.id} projectId={selected.id} token={session.accessToken} />
     </> : <>
       <p className="eyebrow">Workspace</p><h1>Projects</h1>
       <section className="panel"><h2>New project</h2><form onSubmit={create}>
