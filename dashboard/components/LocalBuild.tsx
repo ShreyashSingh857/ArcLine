@@ -9,6 +9,7 @@ export function LocalBuild({ projectId, token, disabled }: { projectId: string; 
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
   const [pollAttempt, setPollAttempt] = useState(0);
+  const [selectedPath, setSelectedPath] = useState('');
   const activeId = isActiveBuild(build) ? build!.id : null;
   useEffect(() => {
     if (!activeId) return;
@@ -31,6 +32,7 @@ export function LocalBuild({ projectId, token, disabled }: { projectId: string; 
   async function start() {
     setStarting(true); setError('');
     try {
+      setSelectedPath('');
       setBuild(await request<Build>('/projects/' + projectId + '/builds', { method: 'POST', token }));
     } catch (e) { setError((e as Error).message); }
     finally { setStarting(false); }
@@ -44,7 +46,12 @@ export function LocalBuild({ projectId, token, disabled }: { projectId: string; 
       <p>Build {build.id} · revision {build.revision} · {build.status}</p>
       {build.error && <p role="alert">{build.error}</p>}
       {build.status === 'completed' && <p>Build completed. Review the generated migration and source before use.</p>}
-      {!!build.files?.length && <ul>{build.files.map(file => <li key={file.path}>{file.path}</li>)}</ul>}
+      {!!build.files?.length && <>
+        <label>Generated file<select value={selectedPath || build.files[0].path} onChange={e => setSelectedPath(e.target.value)}>
+          {build.files.map(file => <option key={file.path} value={file.path}>{file.path}</option>)}
+        </select></label>
+        <pre style={{ overflow: 'auto', maxHeight: '32rem' }}><code>{build.files.find(file => file.path === (selectedPath || build.files![0].path))?.content}</code></pre>
+      </>}
     </div>}
     {error && <p role="alert">{error} {activeId && <button className="secondary" onClick={() => { setError(''); setPollAttempt(n => n + 1); }}>Retry status</button>}</p>}
   </section>;
