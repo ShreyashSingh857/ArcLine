@@ -1,0 +1,54 @@
+import { generateNodePrisma } from './node-prisma.generator';
+import type { DataModelDefinition, DataEntity } from '../projects/data-model';
+
+const entity = (id: string, name: string): DataEntity => ({
+  id, name, authEnabled: true, operations: ['list', 'read', 'create', 'update', 'delete'],
+  access: { list: 'deny', read: 'authenticated', create: 'deny', update: 'deny', delete: 'deny' },
+  fields: [{ id: 'code', name: 'code', type: 'string', required: true, unique: true }],
+});
+const model = (): DataModelDefinition => ({ schemaVersion: 1, entities: [entity('p', 'Product')], relationships: [] });
+const file = (m: DataModelDefinition, path: string) => generateNodePrisma(m).find(f => f.path === path)!.content;
+
+describe('Node Prisma generation', () => {
+  it('is deterministic and includes explicit JWT and access checks', () => {
+    const m = model();
+    expect(generateNodePrisma(m)).toEqual(generateNodePrisma(m));
+    const app = file(m, 'src/app.module.ts');
+    expect(app).toContain('jwtVerify');
+    expect(app).toContain('JWT_ISSUER');
+    expect(app).toContain("access !== 'public'");
+    expect(app).toContain('"list": "deny"');
+    expect(file(m, 'prisma/schema.prisma')).toContain('code String @unique');
+  });
+  it('generates relation fields and referential actions', () => {
+    const m = model();
+    const category = entity('c', 'Category');
+    m.entities.push(category);
+    m.entities[0].fields.push({ id: 'category', name: 'categoryCode', type: 'string', required: false, unique: false });
+    m.relationships.push({ id: 'r', sourceEntityId: 'p', sourceFieldId: 'category', targetEntityId: 'c', targetFieldId: 'code', onDelete: 'setNull' });
+    const schema = file(m, 'prisma/schema.prisma');
+    expect(schema).toContain('categoryCode String?');
+    expect(schema).toContain('onDelete: SetNull');
+    expect(schema).toContain('arcBack0 Product[]');
+  });
+  it('rejects collisions, unsafe names and invalid references', () => {
+    const m = model();
+    m.entities.push(entity('q', 'product'));
+    expect(() => generateNodePrisma(m)).toThrow();
+    const unsafe = model();
+    unsafe.entities[0].name = '../escape';
+    expect(() => generateNodePrisma(unsafe)).toThrow();
+    const bad = model();
+    bad.relationships.push({ id: 'r', sourceEntityId: 'missing', sourceFieldId: 'code', targetEntityId: 'p', targetFieldId: 'code', onDelete: 'restrict' });
+    expect(() => generateNodePrisma(bad)).toThrow();
+  });
+  it('omits disabled endpoints and keeps authentication configurable', () => {
+    const m = model();
+    m.entities[0].operations = ['list'];
+    m.entities[0].authEnabled = false;
+    const app = file(m, 'src/app.module.ts');
+    expect(app).toContain('@Get("")');
+    expect(app).not.toContain('@Delete(');
+    expect(app).toContain('"authEnabled": false');
+  });
+});
