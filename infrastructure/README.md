@@ -41,6 +41,27 @@ Services should emit JSON logs to stdout with request and build IDs and redact s
 
 ## Application containers
 
+### Local log collection
+
+Set LOG_COLLECTOR_TOKEN in infrastructure/.env to a unique random value of at
+least 32 characters before starting the apps profile. The internal collector
+accepts authenticated structured request events from the two backends. It has
+no published port or Docker socket access. Request logs contain route templates,
+status, duration and request IDs. Headers, query strings, bodies and concrete
+resource identifiers are excluded. The collector validates the event fields.
+
+View collected events with
+`docker compose -f infrastructure/compose.yaml --profile apps logs -f log-collector`
+from the repository root. Docker rotates collector logs at 10 MB with three
+files. This is local, best-effort collection. Each backend also logs to stdout
+if the collector is unavailable. Events may be dropped on overload or timeout.
+The collector does not aggregate PostgreSQL, MinIO, dashboard or framework
+startup logs. Production collection, storage, access controls and retention
+require a separate deployment design.
+
+Run collector tests with
+`node --test infrastructure/log-collector/collector.test.mjs`.
+
 From the repository root, configure infrastructure/.env using .env.example.
 Set unique URL-safe local secrets, then run:
 
