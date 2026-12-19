@@ -23,7 +23,9 @@ describe('Node Prisma generation', () => {
     const app = file(m, 'src/app.module.ts');
     expect(app).toContain('jwtVerify');
     expect(app).toContain('JWT_ISSUER');
-    expect(app).toContain("access !== 'public'");
+    expect(app).toContain("if (access !== 'public' && access !== 'authenticated') throw new ForbiddenException()");
+    expect(app).toContain("if (access === 'authenticated') {\n      if (!entity.authEnabled) throw new ForbiddenException()");
+    expect(app).not.toContain('if (entity.authEnabled) {');
     expect(app).toContain('"list": "deny"');
     expect(file(m, 'prisma/schema.prisma')).toContain('code String @unique');
   });

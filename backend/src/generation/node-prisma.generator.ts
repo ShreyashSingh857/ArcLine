@@ -103,8 +103,12 @@ class CrudService {
   }
   async run(index: number, operation: string, req: Request, id?: string, body?: unknown) {
     const entity = entities[index];
+    const access = entity.access[operation as keyof typeof entity.access];
+    if (access !== 'public' && access !== 'authenticated') throw new ForbiddenException();
     let identity: unknown;
-    if (entity.authEnabled) {
+    // Public operations ignore credentials and do not establish an identity.
+    if (access === 'authenticated') {
+      if (!entity.authEnabled) throw new ForbiddenException();
       const { JWT_SECRET, JWT_ISSUER, JWT_AUDIENCE } = process.env;
       const token = req.headers.authorization?.match(/^Bearer (\\S+)$/)?.[1];
       if (!JWT_SECRET || !JWT_ISSUER || !JWT_AUDIENCE || !token) throw new UnauthorizedException();
@@ -112,8 +116,6 @@ class CrudService {
         identity = (await jwtVerify(token, new TextEncoder().encode(JWT_SECRET), { issuer: JWT_ISSUER, audience: JWT_AUDIENCE, algorithms: ['HS256'], requiredClaims: ['sub', 'exp'] })).payload;
       } catch { throw new UnauthorizedException(); }
     }
-    const access = entity.access[operation as keyof typeof entity.access];
-    if (access !== 'public' && !(access === 'authenticated' && identity)) throw new ForbiddenException();
     if (!(await this.policy.allows(identity, entity.id, operation, id))) throw new ForbiddenException();
     if (id !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new BadRequestException('Invalid id');
     const delegate = (this.db as unknown as Record<string, {
@@ -163,6 +165,6 @@ export class AppModule {}
     { path: 'prisma.config.ts', content: "import { defineConfig, env } from 'prisma/config';\nexport default defineConfig({ schema: 'prisma/schema.prisma', datasource: { url: env('DATABASE_URL') } });\n" },
     { path: 'package.json', content: JSON.stringify({ private: true, scripts: { build: 'tsc', start: 'node dist/main.js', generate: 'prisma generate', migrate: 'prisma migrate deploy' }, dependencies: { '@nestjs/common': '11.2.14', '@nestjs/core': '11.2.14', '@nestjs/platform-express': '11.2.14', '@prisma/client': '7.10.1', '@prisma/adapter-pg': '7.10.1', pg: '8.23.1', jose: '6.1.0', 'reflect-metadata': '0.2.2', rxjs: '7.8.2' }, devDependencies: { prisma: '7.10.1', typescript: '5.9.3', '@types/node': '24.0.0', '@types/express': '5.0.0' }, overrides: { '@prisma/config': { effect: '3.22.1' } } }, null, 2) + '\n' },
     { path: 'tsconfig.json', content: JSON.stringify({ compilerOptions: { target: 'ES2022', module: 'commonjs', outDir: 'dist', strict: true, experimentalDecorators: true, emitDecoratorMetadata: true, esModuleInterop: true, skipLibCheck: true }, include: ['src/**/*.ts'] }, null, 2) + '\n' },
-    { path: 'README.md', content: '# Generated application\n\nSet DATABASE_URL and, when authentication is enabled, JWT_SECRET, JWT_ISSUER and JWT_AUDIENCE. JWT verification accepts HS256 only. Access defaults to deny per operation. Explicit authenticated access permits any authenticated identity. Public access permits anonymous requests when authentication is disabled. Extend AuthorizationPolicy in src/app.module.ts for record-level authorization before exposing sensitive data.\n\nInstall dependencies, run npm run generate, review and create an initial migration with Prisma Migrate in an isolated development database, then build and start.\n' },
+    { path: 'README.md', content: '# Generated application\n\nSet DATABASE_URL and, when authentication is enabled, JWT_SECRET, JWT_ISSUER and JWT_AUDIENCE. JWT verification accepts HS256 only. Access defaults to deny per operation. Explicit authenticated access permits any authenticated identity. Public operations allow anonymous requests and ignore any supplied credentials. Authenticated operations require authentication to be enabled and a valid JWT. Disabled authentication never grants authenticated access. Extend AuthorizationPolicy in src/app.module.ts for record-level authorization before exposing sensitive data.\n\nInstall dependencies, run npm run generate, review and create an initial migration with Prisma Migrate in an isolated development database, then build and start.\n' },
   ];
 }
