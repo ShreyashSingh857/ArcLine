@@ -1,0 +1,139 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  application:
+    name: ${{ matrix.component }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - component: ArcLine backend
+            directory: backend
+          - component: ModuleHub backend
+            directory: moduleHUB/backend
+          - component: Dashboard
+            directory: dashboard
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ${{ matrix.directory }}/package-lock.json
+      - name: Install locked dependencies
+        working-directory: ${{ matrix.directory }}
+        run: npm ci
+      - name: Audit production dependencies
+        working-directory: ${{ matrix.directory }}
+        run: npm audit --omit=dev --audit-level=high
+      - name: Generate Prisma client
+        if: matrix.directory != 'dashboard'
+        working-directory: ${{ matrix.directory }}
+        run: npm run prisma:generate
+      - name: Unit tests
+        working-directory: ${{ matrix.directory }}
+        run: npm test
+      - name: Dashboard typecheck
+        if: matrix.directory == 'dashboard'
+        working-directory: dashboard
+        run: npm run typecheck
+      - name: Build
+        working-directory: ${{ matrix.directory }}
+        run: npm run build
+
+  database:
+    name: Migrations and restore
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-admin-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            moduleHUB/backend/package-lock.json
+      - name: Initialize scoped databases
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i \
+            -e ARCLINE_DB_PASSWORD=ci-arcline-password \
+            -e MODULEHUB_DB_PASSWORD=ci-modulehub-password \
+            "$POSTGRES_CONTAINER" sh -s < infrastructure/postgres/10-databases.sh
+      - name: Migrate ArcLine
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://arcline_app:ci-arcline-password@localhost:5432/arcline
+        run: |
+          npm ci
+          npx prisma migrate deploy
+          npx prisma migrate status
+      - name: Migrate ModuleHub
+        working-directory: moduleHUB/backend
+        env:
+          DATABASE_URL: postgresql://modulehub_app:ci-modulehub-password@localhost:5432/modulehub
+        run: |
+          npm ci
+          npx prisma migrate deploy
+          npx prisma migrate status
+      - name: Verify database backup and restore
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres arcline_restore
+          docker exec "$POSTGRES_CONTAINER" pg_dump -U postgres -Fc arcline > "$RUNNER_TEMP/arcline.dump"
+          docker exec -i "$POSTGRES_CONTAINER" pg_restore -U postgres --no-owner --exit-on-error -d arcline_restore < "$RUNNER_TEMP/arcline.dump"
+          docker exec "$POSTGRES_CONTAINER" psql -U postgres -d arcline_restore -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM "_prisma_migrations";'
+
+  infrastructure:
+    name: Infrastructure checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Test log collector
+        run: node --test infrastructure/log-collector/collector.test.mjs
+      - name: Validate Compose configuration
+        run: |
+          cp infrastructure/.env.example infrastructure/.env
+          docker compose -f infrastructure/compose.yaml --profile apps config --quiet
+      - name: Build application images
+        run: docker compose -f infrastructure/compose.yaml --profile apps build backend modulehub dashboard
