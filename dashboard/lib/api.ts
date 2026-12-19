@@ -3,7 +3,7 @@ export type Session = { accessToken: string; user: User };
 export type Project = { id: string; name: string; description: string; updatedAt: string; revision: number };
 export type BlueprintNode = { id: string; moduleVersionId: string; position: { x: number; y: number }; config: Record<string, unknown> };
 export type BlueprintEdge = { id: string; source: string; target: string };
-export type Blueprint = { revision: number; nodes: BlueprintNode[]; edges: BlueprintEdge[] };
+export type Blueprint = { schemaVersion?: 1; revision: number; nodes: BlueprintNode[]; edges: BlueprintEdge[] };
 
 export class ApiError extends Error {
   status: number;
