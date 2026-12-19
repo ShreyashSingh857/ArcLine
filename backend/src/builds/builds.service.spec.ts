@@ -1,0 +1,25 @@
+import { BuildsService } from './builds.service';
+import { generateNodePrisma } from '../generation/node-prisma.generator';
+
+jest.mock('../generation/node-prisma.generator', () => ({ generateNodePrisma: jest.fn() }));
+
+describe('generation preview', () => {
+  const projects = { dataModel: jest.fn() };
+  const builds = new BuildsService(projects as never);
+  beforeEach(() => jest.resetAllMocks());
+
+  it('generates only from the requesting user’s saved project model', async () => {
+    const model = { schemaVersion: 1, revision: 3, entities: [], relationships: [] };
+    projects.dataModel.mockResolvedValue(model);
+    jest.mocked(generateNodePrisma).mockReturnValue([{ path: 'schema.prisma', content: 'schema' }]);
+    expect(await builds.preview('user', 'project')).toEqual({ revision: 3, files: [{ path: 'schema.prisma', content: 'schema' }] });
+    expect(projects.dataModel).toHaveBeenCalledWith('user', 'project');
+    expect(generateNodePrisma).toHaveBeenCalledWith(model);
+  });
+
+  it('does not generate when project access fails', async () => {
+    projects.dataModel.mockRejectedValue(new Error('not found'));
+    await expect(builds.preview('other', 'project')).rejects.toThrow('not found');
+    expect(generateNodePrisma).not.toHaveBeenCalled();
+  });
+});
