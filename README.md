@@ -12,6 +12,7 @@ ArcLine is a visual software composition platform for building applications from
 - [Data designer readiness review](Docs/Data-Designer-Readiness.md)
 - [Data and workflow design](Docs/Data-and-Workflow-Design.md)
 - [ModuleHub phase 1](Docs/ModuleHub-Phase1.md)
+- [Alpha release readiness and CI](Docs/Release-Readiness.md)
 
 ## Local development
 
