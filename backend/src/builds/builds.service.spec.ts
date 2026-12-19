@@ -10,7 +10,7 @@ describe('generation preview', () => {
   beforeEach(() => jest.resetAllMocks());
 
   it('generates only from the requesting user’s saved project model', async () => {
-    const model = { schemaVersion: 1, revision: 3, entities: [], relationships: [] };
+    const model = { schemaVersion: 1, revision: 3, entities: [{ id: 'e' }], relationships: [] };
     projects.dataModel.mockResolvedValue(model);
     jest.mocked(generateNodePrisma).mockReturnValue([{ path: 'schema.prisma', content: 'schema' }]);
     expect(await builds.preview('user', 'project')).toEqual({ revision: 3, files: [{ path: 'schema.prisma', content: 'schema' }] });
