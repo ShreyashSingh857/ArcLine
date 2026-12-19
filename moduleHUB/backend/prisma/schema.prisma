@@ -1,0 +1,39 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+}
+model Module {
+  id          String @id @default(uuid())
+  name        String
+  description String
+  versionId   String @unique @default(uuid())
+  version     String
+  visibility  String
+  ownerId     String
+  isDemo      Boolean @default(false)
+  objectKey   String?
+  digest      String?
+  createdAt   DateTime @default(now())
+  threads     Thread[]
+  @@index([ownerId, visibility])
+}
+model Thread {
+  id        String @id @default(uuid())
+  moduleId  String
+  title     String
+  body      String
+  authorId  String
+  createdAt DateTime @default(now())
+  module    Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  replies   Reply[]
+}
+model Reply {
+  id        String @id @default(uuid())
+  threadId  String
+  body      String
+  authorId  String
+  createdAt DateTime @default(now())
+  thread    Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+}

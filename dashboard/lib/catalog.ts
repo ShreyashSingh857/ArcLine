@@ -7,8 +7,7 @@ const developmentModules: CatalogModule[] = [
 
 export async function fetchCatalog(token: string): Promise<CatalogModule[]> {
   if (process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_USE_CATALOG_FIXTURE === 'true') return developmentModules;
-  const base = (process.env.NEXT_PUBLIC_MODULEHUB_URL || 'http://localhost:3002').replace(/\/$/, '');
-  const response = await fetch(base + '/api/modules', { headers: { Authorization: 'Bearer ' + token } });
+  const response = await fetch('/hub-api/modules', { headers: { Authorization: 'Bearer ' + token } });
   if (!response.ok) throw new Error('ModuleHub catalog unavailable.');
   const data: unknown = await response.json();
   if (!Array.isArray(data) || !data.every(item => item && typeof item.id === 'string' &&

@@ -16,4 +16,12 @@ describe('blueprint integrity', () => {
   it('rejects invalid positions', () => {
     expect(() => validateGraph([{ ...node('a'), position: { x: NaN, y: 0 } }], [])).toThrow(BadRequestException);
   });
+  it('rejects self connections', () => {
+    expect(() => validateGraph([node('a')], [{ id: 'e', source: 'a', target: 'a' }])).toThrow(BadRequestException);
+  });
+  it('rejects duplicate connections with different identifiers', () => {
+    expect(() => validateGraph([node('a'), node('b')], [
+      { id: 'e1', source: 'a', target: 'b' }, { id: 'e2', source: 'a', target: 'b' },
+    ])).toThrow(BadRequestException);
+  });
 });
