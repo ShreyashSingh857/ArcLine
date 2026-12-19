@@ -14,6 +14,7 @@ export function requestLogging(service: string) {
     res.on('finish', () => {
       // Route templates avoid recording identifiers, query strings or credentials.
       const route = typeof req.route?.path === 'string' ? req.route.path : 'unmatched';
+      if (route.startsWith('/api/health/') && res.statusCode < 400) return;
       const event = { timestamp: new Date().toISOString(), level: res.statusCode >= 500 ? 'error' : 'info',
         service, requestId, method: req.method, route, status: res.statusCode, durationMs: Date.now() - start };
       console.log(JSON.stringify(event));

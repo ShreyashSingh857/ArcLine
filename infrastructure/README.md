@@ -62,6 +62,15 @@ require a separate deployment design.
 Run collector tests with
 `node --test infrastructure/log-collector/collector.test.mjs`.
 
+### Health checks
+
+The ArcLine backend on port 3001 and ModuleHub on port 3002 expose
+`/api/health/live` and `/api/health/ready`. Liveness checks the process.
+Readiness checks PostgreSQL and, for ModuleHub, its storage bucket.
+Readiness returns 503 when a dependency fails or the probe times out.
+The routes return only status and require no credentials. Compose uses readiness
+for the two backend health checks. Business endpoints remain authenticated.
+
 From the repository root, configure infrastructure/.env using .env.example.
 Set unique URL-safe local secrets, then run:
 

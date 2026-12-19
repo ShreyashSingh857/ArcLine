@@ -56,8 +56,8 @@ with the project build artifacts. Ambiguous behavior requires user input.
 
 ## Delivery order
 
-1. Complete versioned Blueprint storage and backward-compatible reading.
-2. Establish centralized structured logs and collection, then service health checks.
+1. Versioned Blueprint storage and backward-compatible reading are implemented.
+2. Local structured request log collection and backend health checks are implemented.
 3. Specify data types, identity, relationships, naming and API authorization.
 4. Implement the visual designer and deterministic server validation.
 5. Generate and test PostgreSQL schema, migrations and CRUD APIs in isolation.
