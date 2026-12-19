@@ -60,24 +60,20 @@ export function DataDesigner({ projectId, token }: { projectId: string; token: s
   }
   function addRelationship() {
     if (!model || !source || !target) return;
-    const find = (key: string) => {
-      for (const entity of model.entities) {
-        const field = entity.fields.find(f => f.id === key);
-        if (field) return { entity, field };
-      }
-    };
+    const find = (key: string) => model.entities.flatMap(entity => entity.fields.map(field => ({ entity, field })))
+      .find(({ entity, field }) => JSON.stringify([entity.id, field.id]) === key);
     const from = find(source), to = find(target);
     if (!from || !to || source === target || from.field.type !== to.field.type || !to.field.unique ||
         (rule === 'setNull' && from.field.required) ||
-        model.relationships.some(r => r.sourceFieldId === source && r.targetFieldId === target)) {
+        model.relationships.some(r => r.sourceEntityId === from.entity.id && r.sourceFieldId === from.field.id)) {
       setMessage('Choose different matching fields, a unique target, and a nullable source for setNull.'); return;
     }
     const relationship: ModelRelationship = { id: crypto.randomUUID(), sourceEntityId: from.entity.id,
-      sourceFieldId: source, targetEntityId: to.entity.id, targetFieldId: target, onDelete: rule };
+      sourceFieldId: from.field.id, targetEntityId: to.entity.id, targetFieldId: to.field.id, onDelete: rule };
     edit({ ...model, relationships: [...model.relationships, relationship] });
     setSource(''); setTarget('');
   }
-  const fields = model?.entities.flatMap(e => e.fields.map(f => ({ ...f, label: e.name + '.' + f.name }))) ?? [];
+  const fields = model?.entities.flatMap(e => e.fields.map(f => ({ ...f, key: JSON.stringify([e.id, f.id]), label: e.name + '.' + f.name }))) ?? [];
   return <section className="panel" aria-label="Data designer">
     <h2>Data designer</h2>
     {message && <p role="status">{message}</p>}
@@ -131,13 +127,13 @@ export function DataDesigner({ projectId, token }: { projectId: string; token: s
         </fieldset>)}
         <h3>Relationships</h3>
         <label>Source field<select value={source} onChange={e => setSource(e.target.value)}><option value="">Select source</option>
-          {fields.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
+          {fields.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}</select></label>
         <label>Target field<select value={target} onChange={e => setTarget(e.target.value)}><option value="">Select target</option>
-          {fields.filter(f => f.unique).map(f => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
+          {fields.filter(f => f.unique).map(f => <option key={f.key} value={f.key}>{f.label}</option>)}</select></label>
         <label>On delete<select value={rule} onChange={e => setRule(e.target.value as DeleteRule)}>{deleteRules.map(r => <option key={r}>{r}</option>)}</select></label>
         <button disabled={!source || !target} onClick={addRelationship}>Add relationship</button>
         <ul>{model.relationships.map(r => <li key={r.id}>
-          {fields.find(f => f.id === r.sourceFieldId)?.label ?? 'Missing field'} → {fields.find(f => f.id === r.targetFieldId)?.label ?? 'Missing field'} ({r.onDelete}){' '}
+          {fields.find(f => f.key === JSON.stringify([r.sourceEntityId, r.sourceFieldId]))?.label ?? 'Missing field'} → {fields.find(f => f.key === JSON.stringify([r.targetEntityId, r.targetFieldId]))?.label ?? 'Missing field'} ({r.onDelete}){' '}
           <button className="secondary" onClick={() => edit({ ...model, relationships: model.relationships.filter(v => v.id !== r.id) })}>Remove</button>
         </li>)}</ul>
       </fieldset>
