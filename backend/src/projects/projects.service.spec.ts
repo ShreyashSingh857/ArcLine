@@ -54,3 +54,29 @@ describe('project Blueprint storage', () => {
     await expect(service.blueprint('other', 'project')).rejects.toBeInstanceOf(NotFoundException);
   });
 });
+
+describe('project data model persistence', () => {
+  const project = { findFirst: jest.fn(), updateMany: jest.fn() };
+  const service = new ProjectsService({ project } as never);
+  beforeEach(() => jest.resetAllMocks());
+  it('reads a model using the owner scope and independent revision', async () => {
+    project.findFirst.mockResolvedValue({ dataModel: { schemaVersion: 1, entities: [], relationships: [] }, dataModelRevision: 3 });
+    expect(await service.dataModel('owner', 'project')).toEqual({ schemaVersion: 1, revision: 3, entities: [], relationships: [] });
+    expect(project.findFirst).toHaveBeenCalledWith({ where: { id: 'project', ownerId: 'owner' } });
+  });
+  it('rejects stale writes', async () => {
+    project.findFirst.mockResolvedValue({ dataModel: { schemaVersion: 1, entities: [], relationships: [] } });
+    project.updateMany.mockResolvedValue({ count: 0 });
+    await expect(service.saveDataModel('owner', 'project', { schemaVersion: 1, revision: 2, entities: [], relationships: [] })).rejects.toBeInstanceOf(ConflictException);
+    expect(project.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'project', ownerId: 'owner', dataModelRevision: 2 } }));
+  });
+  it('rejects access to another owner project', async () => {
+    project.findFirst.mockResolvedValue(null);
+    await expect(service.dataModel('other', 'project')).rejects.toBeInstanceOf(NotFoundException);
+  });
+  it('never overwrites an unknown stored version', async () => {
+    project.findFirst.mockResolvedValue({ dataModel: { schemaVersion: 2 } });
+    await expect(service.saveDataModel('owner', 'project', { schemaVersion: 1, revision: 0, entities: [], relationships: [] })).rejects.toBeInstanceOf(InternalServerErrorException);
+    expect(project.updateMany).not.toHaveBeenCalled();
+  });
+});
