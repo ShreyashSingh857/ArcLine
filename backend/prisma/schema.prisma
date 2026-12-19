@@ -10,8 +10,18 @@ model User {
   id           String    @id @default(uuid())
   email        String    @unique
   passwordHash String
+  displayName  String?
+  bio          String    @default("")
+  avatar       UserAvatar?
   sessions     Session[]
   projects     Project[]
+}
+
+model UserAvatar {
+  userId    String   @id
+  data      Bytes
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Session {

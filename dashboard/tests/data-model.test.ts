@@ -37,3 +37,12 @@ test('validates relationship types, nullability and names', () => {
   model.entities.push(newEntity('c', 'pro_duct'));
   assert.ok(validateModel(model).some(e => e.includes('normalization')));
 });
+
+test('rejects identifiers that cannot be generated safely', () => {
+  const model = fixture();
+  model.entities[0].fields[0].name = 'arcId';
+  model.entities[1].name = 'Prisma';
+  assert.ok(validateModel(model).some(error => error.includes('reserved')));
+  model.entities[1].name = 'A'.repeat(64);
+  assert.ok(validateModel(model).some(error => error.includes('63')));
+});

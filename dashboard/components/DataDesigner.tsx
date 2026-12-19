@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError, request } from '../lib/api';
 import { LocalBuild } from './LocalBuild';
 import { WorkspaceIcon } from './WorkspaceIcon';
+import { DataModelDiagram } from './DataModelDiagram';
 import styles from './DataDesigner.module.css';
 import { accessModes, deleteRules, fieldTypes, operations, newEntity, removeEntity, removeField, validateModel,
   type AccessMode, type DataModel, type DeleteRule, type FieldType, type ModelEntity, type ModelField, type ModelRelationship } from '../lib/data-model';
@@ -23,9 +24,17 @@ export function DataDesigner({ projectId, token, onDirtyChange }: { projectId: s
   const [previewPath, setPreviewPath] = useState('');
   const [previewing, setPreviewing] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [tab, setTab] = useState<'fields' | 'access' | 'relations' | 'build'>('fields');
+  const [tab, setTab] = useState<'overview' | 'fields' | 'access' | 'relations' | 'build'>('overview');
   const [search, setSearch] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [nameError, setNameError] = useState('');
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => {
+    if (message !== 'Data model saved.') return;
+    const timer = window.setTimeout(() => setMessage(''), 3500);
+    return () => window.clearTimeout(timer);
+  }, [message]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -90,13 +99,20 @@ export function DataDesigner({ projectId, token, onDirtyChange }: { projectId: s
   const visible = model?.entities.filter(e => e.name.toLowerCase().includes(search.toLowerCase())) ?? [];
   function addEntity() {
     if (!model) return;
+    const name = newName.trim();
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,62}$/.test(name) || model.entities.some(e =>
+      e.name.toLowerCase().replace(/_/g, '') === name.toLowerCase().replace(/_/g, ''))) {
+      setNameError('Use a unique name beginning with a letter. Letters, numbers and underscores are allowed.');
+      return;
+    }
     const id = crypto.randomUUID();
-    edit({ ...model, entities: [...model.entities, newEntity(id, 'Entity' + (model.entities.length + 1))] });
-    setActiveId(id); setTab('fields');
+    edit({ ...model, entities: [...model.entities, newEntity(id, name)] });
+    setActiveId(id); setTab('fields'); setAdding(false); setNewName(''); setNameError('');
   }
+  function openAdd() { setNewName(''); setNameError(''); setAdding(true); }
   return <section className={styles.designer} aria-label="Data designer">
     <div className={styles.header}>
-      <h1>Data designer</h1>
+      <div><span className={styles.kicker}>Schema workspace</span><h1>Data designer</h1></div>
       <div className={styles.actions}>
         {model && <span className={styles.status}>r{model.revision}{dirty ? ' · unsaved' : ' · saved'}</span>}
         <button className="secondary" disabled={saving || previewing} onClick={() => {
@@ -111,10 +127,11 @@ export function DataDesigner({ projectId, token, onDirtyChange }: { projectId: s
     {!model ? <p className={styles.empty}>Loading data model… <button onClick={() => void load()}>Retry</button></p> :
     <div className={styles.body}>
       <aside className={styles.sidebar}>
-        <div className={styles.sideHead}><strong>Entities</strong><button onClick={addEntity} aria-label="Add entity"><WorkspaceIcon name="plus" /></button></div>
+        <button className={styles.overviewLink + (tab === 'overview' ? ' ' + styles.active : '')} onClick={() => setTab('overview')}>▦ Schema overview</button>
+        <div className={styles.sideHead}><strong>Entities</strong><button onClick={openAdd} aria-label="Add entity"><WorkspaceIcon name="plus" /></button></div>
         <input aria-label="Search entities" placeholder="Search entities" value={search} onChange={e => setSearch(e.target.value)} />
         <div className={styles.entityList}>
-          {visible.map(e => <button className={entity?.id === e.id ? styles.active : ''} key={e.id}
+          {visible.map(e => <button className={tab !== 'overview' && entity?.id === e.id ? styles.active : ''} key={e.id}
             onClick={() => { setActiveId(e.id); setTab('fields'); }}>
             <WorkspaceIcon name="database" /><span>{e.name}</span><small>{e.fields.length}</small>
           </button>)}
@@ -123,18 +140,37 @@ export function DataDesigner({ projectId, token, onDirtyChange }: { projectId: s
       </aside>
       <div className={styles.content}>
         <nav className={styles.tabs} aria-label="Data designer sections">
-          {(['fields', 'access', 'relations', 'build'] as const).map(item => <button key={item}
+          {(['overview', 'fields', 'access', 'relations', 'build'] as const).map(item => <button key={item}
             aria-current={tab === item ? 'page' : undefined} className={tab === item ? styles.current : ''}
             onClick={() => setTab(item)}>{item === 'relations' ? 'Relationships' : item === 'build' ? 'Build & files' : item[0].toUpperCase() + item.slice(1)}</button>)}
         </nav>
         <div className={styles.contentBody}>
           <fieldset disabled={saving || previewing} className={styles.fieldset}>
+          {tab === 'overview' && <>
+            <div className={styles.titleRow}><div><span className={styles.kicker}>Structure</span><h2>Schema overview</h2>
+              <p>Explore entities and their relationships. Select a table to edit its fields.</p></div>
+              <button onClick={openAdd}><WorkspaceIcon name="plus" /> Add entity</button></div>
+            <div className={styles.stats}><span><strong>{model.entities.length}</strong> entities</span>
+              <span><strong>{model.entities.reduce((n, e) => n + e.fields.length, 0)}</strong> fields</span>
+              <span><strong>{model.relationships.length}</strong> relationships</span></div>
+            {model.entities.length ? <DataModelDiagram model={model} onSelect={id => { setActiveId(id); setTab('fields'); }} /> :
+              <div className={styles.emptyState}><span className={styles.emptySymbol}>▦</span><h2>Start with an entity</h2>
+                <p>Define a table, add its fields, then connect it to other entities.</p><button onClick={openAdd}>Create first entity</button></div>}
+            {!!model.entities.length && <div className={styles.entityCards}>
+              {model.entities.map(e => <button key={e.id} onClick={() => { setActiveId(e.id); setTab('fields'); }}>
+                <WorkspaceIcon name="database" /><span><strong>{e.name}</strong><small>{e.fields.length} fields · Edit entity</small></span>
+              </button>)}
+            </div>}
+            <div className={styles.guide}><strong>Design your data</strong><span>1 · Create entities</span><span>2 · Define fields</span><span>3 · Connect relationships</span><span>4 · Set API access</span></div>
+          </>}
           {tab === 'fields' && (entity ? <>
-            <div className={styles.titleRow}><div><h2>{entity.name || 'Entity'}</h2><p>Define the fields stored for this entity.</p></div>
+            <div className={styles.titleRow}><div><span className={styles.kicker}>Entity settings</span><h2>{entity.name || 'Entity'}</h2><p>Define the fields stored for this entity.</p></div>
               <button className="secondary" onClick={() => {
                 if (confirm('Remove this entity and its relationships?')) { edit(removeEntity(model, entity.id)); setActiveId(null); }
               }}>Remove entity</button></div>
             <label>Entity name<input value={entity.name} onChange={e => entityEdit(entity.id, item => ({ ...item, name: e.target.value }))} /></label>
+            <div className={styles.fieldHeading}><strong>Fields</strong><span>{entity.fields.length} defined</span></div>
+            <p>A system ID is generated automatically. Add business fields and mark values unique when needed.</p>
             <div className={styles.fieldList}>
               {entity.fields.map(field => <div className={styles.fieldRow} key={field.id}>
                 <label>Field name<input value={field.name} onChange={e => fieldEdit(entity.id, field.id, f => ({ ...f, name: e.target.value }))} /></label>
@@ -145,10 +181,14 @@ export function DataDesigner({ projectId, token, onDirtyChange }: { projectId: s
                 <button className="secondary" aria-label={'Remove ' + field.name} onClick={() => edit(removeField(model, entity.id, field.id))}>×</button>
               </div>)}
             </div>
-            <button className="secondary" onClick={() => entityEdit(entity.id, e => ({ ...e, fields: [...e.fields,
-              { id: crypto.randomUUID(), name: 'field' + (e.fields.length + 1), type: 'string', required: true, unique: false }] }))}>
+            <button className="secondary" onClick={() => entityEdit(entity.id, e => {
+              let index = 1;
+              while (e.fields.some(f => f.name.toLowerCase() === 'field' + index)) index++;
+              return { ...e, fields: [...e.fields,
+                { id: crypto.randomUUID(), name: 'field' + index, type: 'string', required: true, unique: false }] };
+            })}>
               <WorkspaceIcon name="plus" /> Add field</button>
-          </> : <div className={styles.empty}><h2>Start your schema</h2><p>Add an entity to define its fields and API.</p><button onClick={addEntity}>Add entity</button></div>)}
+          </> : <div className={styles.empty}><h2>Start your schema</h2><p>Add an entity to define its fields and API.</p><button onClick={openAdd}>Add entity</button></div>)}
           {tab === 'access' && (entity ? <>
             <div className={styles.titleRow}><div><h2>{entity.name} · API access</h2><p>Configure operations for the selected entity.</p></div></div>
             <label className={styles.check}><input type="checkbox" checked={entity.authEnabled}
@@ -191,5 +231,16 @@ export function DataDesigner({ projectId, token, onDirtyChange }: { projectId: s
         </div>
       </div>
     </div>}
+    {adding && <div className={styles.modalBackdrop} onMouseDown={e => { if (e.target === e.currentTarget) setAdding(false); }}>
+      <form className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="new-entity-title"
+        onKeyDown={e => { if (e.key === 'Escape') setAdding(false); }}
+        onSubmit={e => { e.preventDefault(); addEntity(); }}>
+        <span className={styles.kicker}>Schema workspace</span><h2 id="new-entity-title">Create an entity</h2>
+        <p>Give the table a name, such as Customer or Order.</p>
+        <label>Entity name<input autoFocus value={newName} onChange={e => setNewName(e.target.value)} placeholder="Customer" maxLength={63} required /></label>
+        {nameError && <p role="alert">{nameError}</p>}
+        <div className={styles.actions}><button type="button" className="secondary" onClick={() => setAdding(false)}>Cancel</button>
+          <button type="submit">Create entity</button></div>
+      </form></div>}
   </section>;
 }

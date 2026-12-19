@@ -28,11 +28,12 @@ export function removeField(model: DataModel, entityId: string, fieldId: string)
 
 export function validateModel(model: DataModel): string[] {
   const errors: string[] = [];
-  const identifier = /^[A-Za-z][A-Za-z0-9_]*$/;
+  const identifier = /^[A-Za-z][A-Za-z0-9_]{0,62}$/;
+  const reserved = new Set(['constructor', 'prototype', 'prisma', 'string', 'int', 'boolean', 'decimal', 'datetime', 'json', 'bytes', 'bigint']);
   const checkNames = (items: { name: string }[], scope: string) => {
     const seen = new Set<string>();
     for (const item of items) {
-      if (!identifier.test(item.name)) errors.push(scope + ': use identifiers starting with a letter.');
+      if (!identifier.test(item.name) || reserved.has(item.name.toLowerCase())) errors.push(scope + ': use a non-reserved identifier of up to 63 characters.');
       const key = item.name.toLowerCase().replace(/_/g, '');
       if (seen.has(key)) errors.push(scope + ': names must be distinct after normalization.');
       seen.add(key);
@@ -41,6 +42,8 @@ export function validateModel(model: DataModel): string[] {
   checkNames(model.entities, 'Entities');
   for (const entity of model.entities) {
     checkNames(entity.fields, entity.name || 'Fields');
+    if (entity.fields.some(f => /^arc(id|relation|back)/i.test(f.name.replace(/_/g, ''))))
+      errors.push(entity.name + ': fields beginning with arcId, arcRelation or arcBack are reserved.');
     if (!entity.authEnabled && entity.operations.some(op => entity.access?.[op] === 'authenticated'))
       errors.push('Authenticated access requires JWT authentication.');
   }

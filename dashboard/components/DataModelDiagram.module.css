@@ -1,0 +1,12 @@
+.canvas { position: relative; height: clamp(290px, 40vh, 500px); border: 1px solid #35415a; border-radius: 14px; background-color: #141b2a; background-image: radial-gradient(#36415a 1px, transparent 1px); background-size: 20px 20px; overflow: hidden; }
+.legend { position: absolute; z-index: 2; top: 12px; left: 14px; color: #c7cde3; font-size: .75rem; font-weight: 650; pointer-events: none; }
+.legend span { color: #ad9aff; }
+.legend small { color: #a5b1ca; font-weight: 400; }
+.card { min-width: 220px; max-width: 250px; border: 1px solid #4d5277; border-radius: 12px; background: #222b3d; color: #e9eafa; box-shadow: 0 8px 22px #080b154a; overflow: hidden; }
+.cardTitle { display: flex; align-items: center; gap: 8px; padding: 11px 13px; background: #30334e; font-weight: 700; overflow-wrap: anywhere; }
+.tableIcon { color: #b3a5ff; font-size: 1.15rem; }
+.cardFields { display: grid; gap: 7px; padding: 11px 13px; font-size: .78rem; }
+.cardFields div { display: flex; justify-content: space-between; gap: 12px; }
+.cardFields small { color: #a2afc7; }
+.canvas :global(.react-flow__controls-button) { background: #252e40; color: #e9eafa; border-color: #404961; }
+.canvas :global(.react-flow__controls-button svg) { fill: currentColor; }
