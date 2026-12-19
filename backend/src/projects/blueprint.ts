@@ -1,8 +1,25 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, InternalServerErrorException } from '@nestjs/common';
 
 type RecordValue = Record<string, unknown>;
 const record = (v: unknown): v is RecordValue => !!v && typeof v === 'object' && !Array.isArray(v);
 const text = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 200;
+
+export const BLUEPRINT_SCHEMA_VERSION = 1;
+
+// Documents written before versioning have the same graph representation as v1.
+// Never interpret a newer format as v1 or overwrite it on save.
+export function readBlueprint(value: unknown): { schemaVersion: 1; nodes: unknown[]; edges: unknown[] } {
+  if (!record(value) || (value.schemaVersion !== undefined && value.schemaVersion !== 1) ||
+      !Array.isArray(value.nodes) || !Array.isArray(value.edges)) {
+    throw new InternalServerErrorException('Unsupported or invalid stored Blueprint');
+  }
+  return { schemaVersion: 1, nodes: value.nodes, edges: value.edges };
+}
+
+export function writeBlueprint(nodes: unknown[], edges: unknown[]) {
+  validateGraph(nodes, edges);
+  return { schemaVersion: BLUEPRINT_SCHEMA_VERSION, nodes, edges };
+}
 
 // Validate graph integrity independently of the future module compatibility validator.
 export function validateGraph(nodes: unknown[], edges: unknown[]) {

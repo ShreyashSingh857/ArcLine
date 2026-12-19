@@ -4,6 +4,18 @@
 
 Deliver a tested vertical slice first, then expand the catalog and collaboration features. Each phase includes unit tests, documentation and review. The first supported composition should be selected with the user before implementation. No dates are committed.
 
+## Current priority — Data designer foundation
+
+After ModuleHub Phase 1, finish versioned Blueprint storage, centralized logging
+and collection, and service health checks. Then deliver a database-independent
+data definition with PostgreSQL generation and CRUD APIs enabled by default,
+with per-operation disabling. Validate permissions and test generated applications
+in isolation. See [Data and workflow design](../Data-and-Workflow-Design.md).
+
+Plan typed module bindings and a limited visual workflow designer after the
+first generated API works. Advanced workflow semantics, custom execution and
+AI assistance require further design and approval.
+
 ## Phase 0 — Architecture and contracts
 
 **Depends on** no implementation.
