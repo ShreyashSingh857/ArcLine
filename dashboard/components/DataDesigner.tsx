@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, request } from '../lib/api';
+import { LocalBuild } from './LocalBuild';
 import { accessModes, deleteRules, fieldTypes, operations, newEntity, removeEntity, removeField, validateModel,
   type AccessMode, type DataModel, type DeleteRule, type FieldType, type ModelEntity, type ModelField, type ModelRelationship } from '../lib/data-model';
 
@@ -96,6 +97,7 @@ export function DataDesigner({ projectId, token }: { projectId: string; token: s
       </section>}
       <button className="secondary" disabled={saving || previewing} onClick={() => { if (!dirty || confirm('Discard unsaved model changes?')) void load(); }}>Reload</button>{' '}
       <button disabled={saving || previewing} onClick={() => edit({ ...model, entities: [...model.entities, newEntity(crypto.randomUUID(), 'Entity' + (model.entities.length + 1))] })}>Add entity</button>
+      <LocalBuild projectId={projectId} token={token} disabled={dirty || conflict || saving || previewing} />
       <fieldset disabled={saving || previewing}>
         {model.entities.map(entity => <fieldset key={entity.id}>
           <legend>{entity.name || 'Entity'}</legend>
