@@ -2,6 +2,8 @@ name: arcline
 x-modulehub-build: &modulehub-build
   context: ../moduleHUB/backend
 x-modulehub-env: &modulehub-env
+  LOG_COLLECTOR_URL: http://log-collector:3100/events
+  LOG_COLLECTOR_TOKEN: ${LOG_COLLECTOR_TOKEN:-}
   DATABASE_URL: postgresql://modulehub_app:${MODULEHUB_DB_PASSWORD:?Set MODULEHUB_DB_PASSWORD}@postgres:5432/modulehub
   ARCLINE_INTERNAL_URL: http://backend:3001
   S3_ENDPOINT: http://minio:9000
@@ -14,6 +16,24 @@ x-modulehub-env: &modulehub-env
   NODE_ENV: production
   PORT: "3002"
 services:
+  log-collector:
+    profiles: ["apps"]
+    image: node:24-bookworm-slim
+    user: node
+    command: ["node", "/app/collector.mjs"]
+    environment:
+      LOG_COLLECTOR_TOKEN: ${LOG_COLLECTOR_TOKEN:-}
+    volumes:
+      - ./log-collector/collector.mjs:/app/collector.mjs:ro
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   modulehub-migrate:
     profiles: ["apps"]
     image: arcline-modulehub
@@ -45,6 +65,8 @@ services:
       context: ../backend
       dockerfile: ../infrastructure/Dockerfile.backend
     environment:
+      LOG_COLLECTOR_URL: http://log-collector:3100/events
+      LOG_COLLECTOR_TOKEN: ${LOG_COLLECTOR_TOKEN:-}
       DATABASE_URL: postgresql://arcline_app:${ARCLINE_DB_PASSWORD:?Set ARCLINE_DB_PASSWORD}@postgres:5432/arcline
       JWT_SECRET: ${JWT_SECRET:-}
       DASHBOARD_ORIGIN: http://localhost:3000
