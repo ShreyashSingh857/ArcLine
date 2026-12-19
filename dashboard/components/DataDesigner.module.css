@@ -1,0 +1,50 @@
+.designer { height: 100%; min-height: 420px; display: flex; flex-direction: column; margin: 0; background: #151a25; }
+.header { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 18px 20px; border-bottom: 1px solid #30394a; }
+.header h1 { font-size: 1.65rem; margin: 3px 0 0; }
+.kicker { color: #a89bf3; font-size: .67rem; font-weight: 750; letter-spacing: .14em; }
+.actions, .sideHead, .titleRow { display: flex; align-items: center; gap: 8px; }
+.actions button, .sideHead button { display: inline-flex; align-items: center; gap: 6px; }
+.status { color: #aab7cc; font-size: .78rem; white-space: nowrap; }
+.message { margin: 0; padding: 8px 16px; background: #292b46; color: #e0ddff; font-size: .85rem; }
+.body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(145px, 220px) minmax(0, 1fr); }
+.sidebar { display: flex; flex-direction: column; gap: 10px; padding: 14px; min-height: 0; border-right: 1px solid #30394a; background: #1a202c; }
+.sideHead, .titleRow { justify-content: space-between; }
+.sideHead button { padding: 5px; }
+.sidebar input { width: 100%; min-width: 0; font-size: .8rem; }
+.entityList { overflow: auto; display: grid; align-content: start; gap: 5px; }
+.entityList button { display: flex; align-items: center; gap: 8px; text-align: left; color: #c5d0e2; background: transparent; padding: 9px; font-size: .86rem; }
+.entityList button span { flex: 1; overflow-wrap: anywhere; }
+.entityList button small { color: #a2aec2; }
+.entityList button.active { color: #d6ccff; background: #34304d; border-color: #61558c; }
+.content { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.tabs { display: flex; gap: 5px; padding: 8px 14px 0; border-bottom: 1px solid #30394a; overflow-x: auto; }
+.tabs button { white-space: nowrap; color: #aeb9cd; background: transparent; border-radius: 0; border-bottom: 2px solid transparent; font-size: .84rem; }
+.tabs button.current { color: #c2b4ff; border-bottom-color: #a99aff; }
+.contentBody { overflow: auto; padding: 20px; }
+.fieldset { display: grid; gap: 14px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.fieldset h2, .titleRow h2, .titleRow p, .fieldset p { margin: 0; }
+.fieldset p, .empty { color: #aab7cc; font-size: .86rem; }
+.fieldList { display: grid; gap: 8px; }
+.fieldRow, .operation { border: 1px solid #343e50; background: #202736; border-radius: 9px; padding: 10px; }
+.fieldRow { display: grid; grid-template-columns: minmax(95px, 1fr) minmax(85px, .8fr) auto auto auto; align-items: end; gap: 8px; }
+.fieldRow label { font-size: .75rem; color: #acb9ce; }
+.fieldRow input, .fieldRow select { min-width: 0; width: 100%; padding: 7px; }
+.check { display: flex; align-items: center; gap: 6px; }
+.check input { width: auto; }
+.operation { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.relationForm { display: grid; gap: 10px; }
+.fieldset > button { justify-self: start; }
+.preview pre { overflow: auto; max-height: 35rem; background: #101521; padding: 12px; border-radius: 8px; }
+.empty { padding: 14px; }
+@container (max-width: 700px) {
+  .body { grid-template-columns: minmax(115px, 150px) minmax(0, 1fr); }
+  .sidebar, .contentBody { padding: 9px; }
+  .fieldRow { grid-template-columns: 1fr 1fr; }
+  .header { flex-wrap: wrap; padding: 10px; }
+  .status { display: none; }
+}
+@container (max-width: 450px) {
+  .body { display: flex; flex-direction: column; }
+  .sidebar { max-height: 145px; border-right: 0; border-bottom: 1px solid #30394a; }
+  .content { flex: 1; }
+}

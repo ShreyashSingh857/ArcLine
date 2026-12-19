@@ -1,4 +1,21 @@
-export type CatalogModule = { id: string; name: string; versionId: string; version: string };
+export type CatalogModule = { id: string; name: string; versionId: string; version: string; description?: string; isDemo?: boolean };
+export const categories = ['Database', 'Backend', 'Interface', 'Security', 'Integration', 'Infrastructure', 'Other'] as const;
+export type Category = typeof categories[number];
+export function moduleCategory(item: Pick<CatalogModule, 'id' | 'name'>): Category {
+  const text = (item.id + ' ' + item.name).toLowerCase();
+  if (/postgres|mysql|mongo|redis|database|storage|demo-db-/.test(text)) return 'Database';
+  if (/auth|jwt|oauth|permission|security/.test(text)) return 'Security';
+  if (/dashboard|interface|web application|data table|demo-ui-|form/.test(text)) return 'Interface';
+  if (/webhook|email|integration/.test(text)) return 'Integration';
+  if (/logging|health|infra|queue|worker/.test(text)) return 'Infrastructure';
+  if (/api|graphql|websocket|backend/.test(text)) return 'Backend';
+  return 'Other';
+}
+export function filterCatalog(items: CatalogModule[], query: string, category: string): CatalogModule[] {
+  const term = query.trim().toLowerCase();
+  return items.filter(item => (!category || moduleCategory(item) === category) &&
+    (item.name + ' ' + (item.description ?? '') + ' ' + moduleCategory(item)).toLowerCase().includes(term));
+}
 
 const developmentModules: CatalogModule[] = [
   { id: 'demo-api', name: 'Development REST API', versionId: 'dev-rest-api-1', version: '1.0.0' },

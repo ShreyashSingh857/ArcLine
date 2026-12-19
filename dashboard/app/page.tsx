@@ -1,9 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { request, type Session, type Project, type User } from '../lib/api';
-import { BlueprintEditor } from '../components/BlueprintEditor';
-import { DataDesigner } from '../components/DataDesigner';
 import { ModuleHub } from '../components/modulehub/ModuleHub';
+import { ProjectWorkspace } from '../components/ProjectWorkspace';
 
 export default function Dashboard() {
   const [session, setSession] = useState<Session | null>(null);
@@ -49,6 +48,8 @@ export default function Dashboard() {
     catch (e) { setError((e as Error).message); }
   }
   if (loading) return <main>Loading ArcLine…</main>;
+  if (selected && session) return <ProjectWorkspace key={selected.id} project={selected} token={session.accessToken}
+    onBack={() => setSelected(null)} />;
   return <main>
     <header><strong>◈ ArcLine</strong><span>{session?.user.email}</span>{session && <><button className="secondary" onClick={() => { setSelected(null); setShowHub(true); }}>ModuleHub</button><button onClick={logout}>Log out</button></>}</header>
     {error && <p role="alert" className="error">{error}</p>}
@@ -62,11 +63,7 @@ export default function Dashboard() {
         <p className="muted">Shared testing account. Register it once before signing in. Do not store private data here.</p>
       </div>}
       <button className="secondary" onClick={() => { setRegister(!register); setError(''); }}>{register ? 'Already registered? Sign in' : 'Create an account'}</button>
-    </section> : showHub ? <ModuleHub token={session.accessToken} onBack={() => setShowHub(false)} /> : selected ? <>
-      <button className="secondary" onClick={() => setSelected(null)}>← Projects</button>
-      <h1>{selected.name}</h1><BlueprintEditor projectId={selected.id} token={session.accessToken} />
-      <DataDesigner key={selected.id} projectId={selected.id} token={session.accessToken} />
-    </> : <>
+    </section> : showHub ? <ModuleHub token={session.accessToken} onBack={() => setShowHub(false)} /> : <>
       <p className="eyebrow">Workspace</p><h1>Projects</h1>
       <section className="panel"><h2>New project</h2><form onSubmit={create}>
         <label>Name<input name="name" required maxLength={120} /></label>

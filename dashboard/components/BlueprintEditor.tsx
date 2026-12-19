@@ -1,111 +1,151 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { ReactFlow, Background, Controls, applyNodeChanges, applyEdgeChanges, addEdge, type Node, type Edge, type Connection, type NodeChange, type EdgeChange } from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
-import styles from './BlueprintEditor.module.css';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ReactFlow, Background, BackgroundVariant, Controls, MiniMap, Handle, Position, NodeToolbar,
+  applyNodeChanges, applyEdgeChanges, addEdge, type Node, type Edge, type Connection, type NodeChange,
+  type EdgeChange, type ReactFlowInstance, type NodeProps } from '@xyflow/react';
 import { request, ApiError, type Blueprint } from '../lib/api';
-import { validateBlueprint, removeNode } from '../lib/blueprint';
-import { fetchCatalog, type CatalogModule } from '../lib/catalog';
+import { findOpenPosition, validateBlueprint } from '../lib/blueprint';
+import { categories, fetchCatalog, filterCatalog, moduleCategory, type CatalogModule } from '../lib/catalog';
+import { WorkspaceIcon } from './WorkspaceIcon';
+import { ModuleConfiguration } from './ModuleConfiguration';
+import styles from './BlueprintEditor.module.css';
 
-type FlowNode = Node<{ label: string; moduleVersionId: string; config: Record<string, unknown> }>;
+type ModuleData = { label: string; moduleVersionId: string; config: Record<string, unknown>;
+  category: string; inspect?: () => void; duplicate?: () => void; remove?: () => void };
+type FlowNode = Node<ModuleData>;
 
-function toFlow(document: Blueprint): FlowNode[] {
-  return document.nodes.map(n => ({ id: n.id, position: n.position, data: { label: n.moduleVersionId, moduleVersionId: n.moduleVersionId, config: n.config } }));
+function ModuleNode({ data, selected }: NodeProps<FlowNode>) {
+  return <>
+    <NodeToolbar isVisible={selected} className={styles.nodeTools}>
+      <button className="nodrag" onClick={data.inspect}>Settings</button>
+      <button className="nodrag" onClick={data.duplicate}>Duplicate</button>
+      <button className="nodrag" onClick={data.remove}>Remove</button>
+    </NodeToolbar>
+    <div className={styles.node + ' ' + (selected ? styles.selectedNode : '')} data-category={data.category}>
+      <Handle type="target" position={Position.Left} />
+      <span className={styles.nodeIcon}><WorkspaceIcon name={data.category === 'Database' ? 'database' : 'box'} /></span>
+      <div><small>{data.category}</small><strong>{data.label}</strong></div>
+      <Handle type="source" position={Position.Right} />
+    </div>
+  </>;
 }
+const nodeTypes = { module: ModuleNode };
+const PAGE_SIZE = 6;
 
-function toDocument(revision: number, nodes: FlowNode[], edges: Edge[]): Blueprint {
-  return {
-    revision,
-    nodes: nodes.map(n => ({ id: n.id, position: n.position, moduleVersionId: n.data.moduleVersionId, config: n.data.config })),
-    edges: edges.map(e => ({ id: e.id, source: e.source, target: e.target })),
-  };
-}
-
-export function BlueprintEditor({ projectId, token }: { projectId: string; token: string }) {
+export function BlueprintEditor({ projectId, token, compact = false, onDirtyChange }: { projectId: string; token: string; compact?: boolean; onDirtyChange?: (dirty: boolean) => void }) {
   const [nodes, setNodes] = useState<FlowNode[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
+  const [catalog, setCatalog] = useState<CatalogModule[]>([]);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState('');
-  const [conflict, setConflict] = useState(false);
-  const [moduleId, setModuleId] = useState('');
-  const [catalog, setCatalog] = useState<CatalogModule[]>([]);
-  const [catalogError, setCatalogError] = useState('');
-  const [selected, setSelected] = useState<string | null>(null);
-  const [configText, setConfigText] = useState('{}');
-  const [source, setSource] = useState('');
-  const [target, setTarget] = useState('');
   const [dirty, setDirty] = useState(false);
+  const [conflict, setConflict] = useState(false);
+  const [message, setMessage] = useState('');
+  const [selected, setSelected] = useState<string | null>(null);
+  const [edgeId, setEdgeId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('');
+  const [page, setPage] = useState(0);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [menu, setMenu] = useState<{ x: number; y: number; node?: string } | null>(null);
+  const canvas = useRef<HTMLDivElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const flow = useRef<ReactFlowInstance<FlowNode, Edge> | null>(null);
+  const insertion = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const doc = await request<Blueprint>('/projects/' + projectId + '/blueprint', { token });
-      setNodes(toFlow(doc)); setEdges(doc.edges); setRevision(doc.revision);
-      setSelected(null); setDirty(false); setConflict(false); setMessage('');
+      setNodes(doc.nodes.map(n => ({ id: n.id, type: 'module', position: n.position,
+        data: { label: n.moduleVersionId, moduleVersionId: n.moduleVersionId, config: n.config, category: 'Other' } })));
+      setEdges(doc.edges); setRevision(doc.revision); setSelected(null); setEdgeId(null);
+      setDirty(false); setConflict(false); setMessage('');
     } catch (e) { setMessage((e as Error).message); }
     finally { setLoading(false); }
   }, [projectId, token]);
-
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
+    if (compact) { setInspectorOpen(false); setLibraryOpen(false); }
+  }, [compact]);
+  useEffect(() => {
     let active = true;
-    fetchCatalog(token).then(items => { if (active) { setCatalog(items); setCatalogError(''); } })
-      .catch(() => { if (active) setCatalogError('ModuleHub catalog unavailable. Existing modules remain editable.'); });
+    fetchCatalog(token).then(items => { if (active) setCatalog(items); })
+      .catch(() => { if (active) setMessage('Module catalog unavailable. Existing nodes remain editable.'); });
     return () => { active = false; };
   }, [token]);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    window.addEventListener('click', close);
+    window.addEventListener('keydown', close);
+    return () => { window.removeEventListener('click', close); window.removeEventListener('keydown', close); };
+  }, [menu]);
 
-  const changeNodes = useCallback((changes: NodeChange<FlowNode>[]) => {
-    setNodes(current => applyNodeChanges(changes, current));
-    if (changes.some(c => c.type !== 'select' && c.type !== 'dimensions')) setDirty(true);
-  }, []);
-  const changeEdges = useCallback((changes: EdgeChange[]) => {
-    setEdges(current => applyEdgeChanges(changes, current));
-    if (changes.some(c => c.type !== 'select')) setDirty(true);
-  }, []);
-
+  const filtered = useMemo(() => filterCatalog(catalog, query, category), [catalog, query, category]);
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pages - 1);
+  const selectedNode = nodes.find(n => n.id === selected);
+  const selectedModule = catalog.find(m => m.versionId === selectedNode?.data.moduleVersionId);
+  function inspect(id: string) {
+    const n = nodes.find(item => item.id === id);
+    if (!n) return;
+    setSelected(id); setEdgeId(null); setInspectorOpen(true); setMenu(null);
+  }
+  function remove(id: string) {
+    setNodes(current => current.filter(n => n.id !== id));
+    setEdges(current => current.filter(e => e.source !== id && e.target !== id));
+    setSelected(null); setEdgeId(null); setDirty(true); setMenu(null);
+  }
+  function duplicate(id: string) {
+    const original = nodes.find(n => n.id === id);
+    if (!original) return;
+    const next = crypto.randomUUID();
+    setNodes(current => [...current, { ...original, id: next, selected: false,
+      position: { x: original.position.x + 55, y: original.position.y + 80 },
+      data: { ...original.data, config: structuredClone(original.data.config) } }]);
+    setSelected(next); setDirty(true); setMenu(null);
+  }
+  function addModule(item: CatalogModule) {
+    const rect = canvas.current?.getBoundingClientRect();
+    const point = insertion.current ?? (rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : { x: 100, y: 100 });
+    const origin = flow.current?.screenToFlowPosition(point) ?? { x: 80, y: 80 };
+    const position = findOpenPosition(origin, nodes);
+    const id = crypto.randomUUID();
+    setNodes(current => [...current, { id, type: 'module', position,
+      data: { label: item.name, moduleVersionId: item.versionId, config: {}, category: moduleCategory(item) } }]);
+    insertion.current = null; setSelected(id); setEdgeId(null); setDirty(true);
+    setMenu(null); setLibraryOpen(false); setInspectorOpen(true); setMessage('');
+  }
   function connect(connection: Connection) {
     if (!connection.source || !connection.target || connection.source === connection.target ||
-        edges.some(e => e.source === connection.source && e.target === connection.target)) {
+      edges.some(e => e.source === connection.source && e.target === connection.target)) {
       setMessage('Choose two different modules without an existing connection.'); return;
     }
-    setEdges(current => addEdge({ ...connection, id: crypto.randomUUID() }, current));
-    setDirty(true); setMessage('');
+    setEdges(current => addEdge({ ...connection, id: crypto.randomUUID() }, current)); setDirty(true); setMessage('');
   }
-
-  function addModule() {
-    const id = moduleId.trim();
-    if (!id) return;
-    const entry = catalog.find(item => item.versionId === id);
-    setNodes(current => [...current, { id: crypto.randomUUID(), position: { x: 70 + (current.length % 4) * 150, y: 70 + Math.floor(current.length / 4) * 100 }, data: { label: entry ? entry.name + ' ' + entry.version : id, moduleVersionId: id, config: {} } }]);
-    setModuleId(''); setDirty(true); setMessage('');
-  }
-
-  function selectNode(id: string) {
-    const node = nodes.find(n => n.id === id);
-    if (!node) return;
-    setSelected(id); setConfigText(JSON.stringify(node.data.config, null, 2));
-  }
-
-  function applyConfig() {
+  function applyConfig(text: string) {
     try {
-      const config: unknown = JSON.parse(configText);
+      const config: unknown = JSON.parse(text);
       if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error('Configuration must be a JSON object.');
       setNodes(current => current.map(n => n.id === selected ? { ...n, data: { ...n.data, config: config as Record<string, unknown> } } : n));
       setDirty(true); setMessage('Configuration applied.');
     } catch (e) { setMessage((e as Error).message); }
   }
-
-  function deleteSelected() {
-    if (!selected) return;
-    const doc = removeNode(toDocument(revision, nodes, edges), selected);
-    setNodes(toFlow(doc)); setEdges(doc.edges); setSelected(null); setDirty(true);
-  }
-
   async function save() {
-    const doc = toDocument(revision, nodes, edges);
+    const doc: Blueprint = { revision, nodes: nodes.map(n => ({ id: n.id, position: n.position,
+      moduleVersionId: n.data.moduleVersionId, config: n.data.config })),
+      edges: edges.map(e => ({ id: e.id, source: e.source, target: e.target })) };
     const errors = validateBlueprint(doc.nodes, doc.edges);
     if (errors.length) { setMessage(errors.join(' ')); return; }
     setSaving(true); setMessage('');
@@ -113,53 +153,109 @@ export function BlueprintEditor({ projectId, token }: { projectId: string; token
       const saved = await request<Blueprint>('/projects/' + projectId + '/blueprint', { method: 'PUT', token, body: doc });
       setRevision(saved.revision); setDirty(false); setConflict(false); setMessage('Blueprint saved.');
     } catch (e) {
-      if (e instanceof ApiError && e.status === 409) { setConflict(true); setMessage('This blueprint changed elsewhere. Reload to discard local edits and load the latest revision.'); }
+      if (e instanceof ApiError && e.status === 409) { setConflict(true); setMessage('Blueprint changed elsewhere. Reload to discard local changes.'); }
       else setMessage((e as Error).message);
     } finally { setSaving(false); }
   }
-
-  function reload() {
-    if (!dirty || confirm('Discard unsaved blueprint changes and reload?')) void load();
+  const displayNodes: FlowNode[] = nodes.map(n => {
+    const entry = catalog.find(m => m.versionId === n.data.moduleVersionId);
+    return { ...n, type: 'module', selected: n.id === selected, data: { ...n.data,
+      label: entry?.name ?? n.data.label, category: entry ? moduleCategory(entry) : n.data.category,
+      inspect: () => inspect(n.id), duplicate: () => duplicate(n.id), remove: () => remove(n.id) } };
+  });
+  function openLibrary(e?: React.MouseEvent) {
+    if (e) insertion.current = { x: e.clientX, y: e.clientY };
+    setLibraryOpen(true); setMenu(null); setTimeout(() => searchInput.current?.focus(), 0);
   }
-
-  if (loading) return <p>Loading blueprint…</p>;
   return <section className={styles.editor} aria-label="Blueprint editor">
-    <div className={styles.toolbar}>
-      <strong>Blueprint · revision {revision}{dirty ? ' · unsaved' : ''}</strong>
-      <button onClick={save} disabled={!dirty || saving || conflict}>{saving ? 'Saving…' : 'Save blueprint'}</button>
-      <button className="secondary" onClick={reload} disabled={saving}>Reload</button>
+    <div className={styles.header}>
+      <div><span className={styles.kicker}>VISUAL COMPOSITION</span><h1>Blueprint</h1></div>
+      <div className={styles.headerActions}>
+        <span className={styles.status}><i /> {dirty ? 'Unsaved changes' : 'Saved'} · r{revision}</span>
+        <button className="secondary" disabled={saving} onClick={() => { if (!dirty || confirm('Discard unsaved blueprint changes?')) void load(); }}>Reload</button>
+        <button onClick={() => void save()} disabled={!dirty || saving || conflict}><WorkspaceIcon name="save" /> {saving ? 'Saving…' : 'Save'}</button>
+      </div>
     </div>
-    {message && <p role="status">{message}</p>}
-    <div className={styles.toolbar}>
-      <label>Module version <select value={moduleId} onChange={e => setModuleId(e.target.value)}>
-        <option value="">Select a module</option>
-        {catalog.map(item => <option key={item.versionId} value={item.versionId}>{item.name} {item.version}</option>)}
-      </select></label>
-      <button onClick={addModule} disabled={!moduleId.trim()}>Add module</button>
+    {message && <div className={styles.message} role="status">{message}<button className="secondary" onClick={() => setMessage('')} aria-label="Dismiss message">×</button></div>}
+    <div className={styles.body}>
+      <aside className={styles.library + (libraryOpen ? ' ' + styles.open : '')}>
+        <div className={styles.panelHeading}><strong>Module library</strong><button className={styles.close} onClick={() => setLibraryOpen(false)} aria-label="Close library">×</button></div>
+        <div className={styles.libraryFilters}>
+          <label className={styles.search}><WorkspaceIcon name="search" /><input ref={searchInput} aria-label="Search modules" placeholder="Search modules" value={query}
+            onChange={e => { setQuery(e.target.value); setPage(0); }} /></label>
+          <select aria-label="Module category" value={category} onChange={e => { setCategory(e.target.value); setPage(0); }}>
+            <option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+        <div className={styles.libraryList}>
+          {filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE).map(item => <button className={styles.libraryItem} key={item.versionId}
+            draggable onDragStart={e => { e.dataTransfer.setData('application/arcline-module', item.versionId); e.dataTransfer.effectAllowed = 'copy'; }}
+            onClick={() => addModule(item)}>
+            <span className={styles.itemIcon}><WorkspaceIcon name={moduleCategory(item) === 'Database' ? 'database' : 'box'} /></span>
+            <span><strong>{item.name}</strong><small>{moduleCategory(item)} · v{item.version}</small></span>
+            <WorkspaceIcon name="plus" size={15} />
+          </button>)}
+          {!filtered.length && <p className={styles.empty}>No matching modules.</p>}
+        </div>
+        <div className={styles.pagination}><button className="secondary" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>‹</button>
+          <span>{currentPage + 1} / {pages}</span><button className="secondary" disabled={currentPage >= pages - 1} onClick={() => setPage(currentPage + 1)}>›</button></div>
+      </aside>
+      <div className={styles.canvas} ref={canvas} onDragOver={e => {
+        if (e.dataTransfer.types.includes('application/arcline-module')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }
+      }} onDrop={e => {
+        const id = e.dataTransfer.getData('application/arcline-module');
+        const item = catalog.find(m => m.versionId === id);
+        if (item) { e.preventDefault(); e.stopPropagation(); insertion.current = { x: e.clientX, y: e.clientY }; addModule(item); }
+      }}>
+        <div className={styles.canvasBar}>
+          <button className={'secondary ' + styles.toggle} onClick={() => openLibrary()}><WorkspaceIcon name="plus" /> Modules</button>
+          <span>Canvas</span>
+          <button className={'secondary ' + styles.toggle} onClick={() => setInspectorOpen(!inspectorOpen)}><WorkspaceIcon name="settings" /> Inspector</button>
+        </div>
+        {loading ? <p className={styles.empty}>Loading blueprint…</p> : <ReactFlow<FlowNode, Edge> nodes={displayNodes} edges={edges} nodeTypes={nodeTypes}
+          onInit={instance => { flow.current = instance; }} onNodesChange={(changes: NodeChange<FlowNode>[]) => {
+            setNodes(current => applyNodeChanges(changes, current));
+            if (changes.some(c => c.type === 'position' && !c.dragging)) setDirty(true);
+          }} onEdgesChange={(changes: EdgeChange[]) => {
+            setEdges(current => applyEdgeChanges(changes, current));
+          }} onConnect={connect} onNodeClick={(_, n) => inspect(n.id)}
+          onEdgeClick={(_, e) => { setEdgeId(e.id); setSelected(null); setInspectorOpen(true); }}
+          onPaneClick={() => { setSelected(null); setEdgeId(null); setMenu(null); }}
+          onNodeContextMenu={(e, n) => { e.preventDefault(); setSelected(n.id); setMenu({ x: e.clientX, y: e.clientY, node: n.id }); }}
+          onPaneContextMenu={e => { e.preventDefault(); insertion.current = { x: e.clientX, y: e.clientY }; setMenu({ x: e.clientX, y: e.clientY }); }}
+          deleteKeyCode={null} fitView fitViewOptions={{ maxZoom: 1, padding: 0.3 }} minZoom={0.15} maxZoom={2} panOnScroll zoomOnScroll={false}
+          defaultEdgeOptions={{ type: 'smoothstep', style: { stroke: '#8b83d4', strokeWidth: 2 } }}>
+          <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="#414a60" />
+          <Controls showInteractive={false} />
+          <MiniMap pannable zoomable nodeColor={n => n.selected ? '#a99aff' : '#59668b'} maskColor="#131824aa" />
+        </ReactFlow>}
+        {!loading && !nodes.length && <div className={styles.canvasEmpty}>
+          <strong>Start your blueprint</strong><span>Add a module to begin composing your application.</span>
+          <button onClick={() => openLibrary()}>Browse modules</button>
+        </div>}
+        {menu && <div className={styles.context} style={{ left: Math.min(menu.x, window.innerWidth - 180), top: Math.min(menu.y, window.innerHeight - 145) }}
+          onClick={e => e.stopPropagation()}>
+          {menu.node ? <>
+            <button onClick={() => inspect(menu.node!)}>Open settings</button>
+            <button onClick={() => duplicate(menu.node!)}>Duplicate</button>
+            <button onClick={() => remove(menu.node!)}>Remove node</button>
+          </> : <button onClick={() => openLibrary()}>Add module here</button>}
+        </div>}
+      </div>
+      <aside className={styles.inspector + (inspectorOpen ? ' ' + styles.open : '')}>
+        <div className={styles.panelHeading}><strong>Inspector</strong><button className={styles.close} onClick={() => setInspectorOpen(false)} aria-label="Close inspector">×</button></div>
+        {selectedNode ? <div className={styles.inspectorContent}>
+          <span className={styles.kicker}>MODULE SETTINGS</span>
+          <h2>{selectedModule?.name ?? selectedNode.data.label}</h2>
+          <p>{selectedModule?.description ?? 'Configure this module instance.'}</p>
+          <ModuleConfiguration key={selectedNode.id} initial={selectedNode.data.config} onApply={applyConfig} />
+          <div className={styles.inspectorActions}><button className="secondary" onClick={() => duplicate(selectedNode.id)}>Duplicate</button>
+            <button className="secondary" onClick={() => remove(selectedNode.id)}>Remove</button></div>
+        </div> : edgeId ? <div className={styles.inspectorContent}><h2>Connection</h2>
+          <button className="secondary" onClick={() => { setEdges(current => current.filter(e => e.id !== edgeId)); setEdgeId(null); setDirty(true); }}>Remove connection</button>
+        </div> : <div className={styles.inspectorContent}><p>Select a module or connection to inspect it.</p>
+          <p>Drag between module handles to connect them. Right-click the canvas for actions.</p></div>}
+      </aside>
     </div>
-    {catalogError && <p role="status">{catalogError}</p>}
-    {process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_USE_CATALOG_FIXTURE === 'true' && <p>Development catalog fixture enabled.</p>}
-    <div className={styles.canvas}>
-      <ReactFlow nodes={nodes} edges={edges} onNodesChange={changeNodes} onEdgesChange={changeEdges}
-        onConnect={connect} onNodeClick={(_, node) => selectNode(node.id)} fitView deleteKeyCode={null}>
-        <Background /><Controls />
-      </ReactFlow>
-    </div>
-    <div className={styles.toolbar}>
-      <label>From <select value={source} onChange={e => setSource(e.target.value)}><option value="">Select module</option>{nodes.map(n => <option key={n.id} value={n.id}>{n.data.label} ({n.id.slice(0, 6)})</option>)}</select></label>
-      <label>To <select value={target} onChange={e => setTarget(e.target.value)}><option value="">Select module</option>{nodes.map(n => <option key={n.id} value={n.id}>{n.data.label} ({n.id.slice(0, 6)})</option>)}</select></label>
-      <button disabled={!source || !target} onClick={() => connect({ source, target, sourceHandle: null, targetHandle: null })}>Connect</button>
-    </div>
-    <div className={styles.toolbar}>
-      <label>Selected module <select value={selected ?? ''} onChange={e => e.target.value ? selectNode(e.target.value) : setSelected(null)}>
-        <option value="">Select module</option>{nodes.map(n => <option key={n.id} value={n.id}>{n.data.label} ({n.id.slice(0, 6)})</option>)}
-      </select></label>
-      {selected && <><label>Configuration (JSON)<textarea value={configText} onChange={e => setConfigText(e.target.value)} /></label>
-        <button onClick={applyConfig}>Apply configuration</button><button className="secondary" onClick={deleteSelected}>Remove module</button></>}
-    </div>
-    {edges.length > 0 && <ul aria-label="Connections">{edges.map(e => <li key={e.id}>
-      {nodes.find(n => n.id === e.source)?.data.label} → {nodes.find(n => n.id === e.target)?.data.label}{' '}
-      <button className="secondary" onClick={() => { setEdges(current => current.filter(edge => edge.id !== e.id)); setDirty(true); }}>Remove connection</button>
-    </li>)}</ul>}
   </section>;
 }
