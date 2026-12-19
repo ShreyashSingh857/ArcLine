@@ -1,0 +1,345 @@
+{
+  "notice": "Illustrative manifests and digests only. No source artifacts or conformance claims.",
+  "modules": [
+    {
+      "manifestVersion": 1,
+      "moduleId": "postgres-example",
+      "moduleVersion": "1.0.0",
+      "type": "database.relational",
+      "source": {
+        "reference": "example:postgres-example",
+        "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "targets": [
+        "external"
+      ],
+      "provides": [
+        {
+          "id": "sql.postgres",
+          "version": "1.0.0",
+          "binding": "postgres-wire",
+          "features": {
+            "dialect": "postgresql",
+            "serverMajor": 17,
+            "transactions": true,
+            "isolation": [
+              "read-committed"
+            ],
+            "tls": true
+          }
+        }
+      ],
+      "requires": [],
+      "configSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "security": {
+        "permissionScopes": [],
+        "secretRefs": []
+      }
+    },
+    {
+      "manifestVersion": 1,
+      "moduleId": "api-example",
+      "moduleVersion": "1.0.0",
+      "type": "service.http",
+      "source": {
+        "reference": "example:api-example",
+        "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "targets": [
+        "node"
+      ],
+      "provides": [
+        {
+          "id": "http.openapi",
+          "version": "1.0.0",
+          "binding": "https",
+          "features": {
+            "auth": "bearer-jwt",
+            "operations": [
+              "listProducts",
+              "getProduct"
+            ]
+          },
+          "interfaceRef": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "requires": [
+        {
+          "id": "sql.postgres",
+          "versionRange": "1.0.0",
+          "binding": "postgres-wire",
+          "features": {
+            "dialect": "postgresql",
+            "serverMajor": 17,
+            "transactions": true,
+            "isolation": [
+              "read-committed"
+            ],
+            "tls": true
+          },
+          "cardinality": "one"
+        },
+        {
+          "id": "identity.jwt",
+          "versionRange": "1.0.0",
+          "binding": "in-process",
+          "features": {
+            "tokenPurpose": "access",
+            "issuerId": "example-issuer",
+            "audiences": [
+              "example-api"
+            ]
+          },
+          "cardinality": "one"
+        }
+      ],
+      "configSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "security": {
+        "permissionScopes": [],
+        "secretRefs": []
+      }
+    },
+    {
+      "manifestVersion": 1,
+      "moduleId": "web-example",
+      "moduleVersion": "1.0.0",
+      "type": "ui.web",
+      "source": {
+        "reference": "example:web-example",
+        "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+      },
+      "targets": [
+        "node"
+      ],
+      "provides": [
+        {
+          "id": "ui.web",
+          "version": "1.0.0",
+          "binding": "https",
+          "features": {
+            "platform": "browser"
+          }
+        }
+      ],
+      "requires": [
+        {
+          "id": "http.openapi",
+          "versionRange": "1.0.0",
+          "binding": "https",
+          "features": {
+            "auth": "bearer-jwt",
+            "operations": [
+              "listProducts",
+              "getProduct"
+            ]
+          },
+          "cardinality": "one",
+          "interfaceRef": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "configSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "security": {
+        "permissionScopes": [],
+        "secretRefs": []
+      }
+    },
+    {
+      "manifestVersion": 1,
+      "moduleId": "verifier-example",
+      "moduleVersion": "1.0.0",
+      "type": "identity",
+      "source": {
+        "reference": "example:verifier-example",
+        "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+      },
+      "targets": [
+        "node"
+      ],
+      "provides": [
+        {
+          "id": "identity.jwt",
+          "version": "1.0.0",
+          "binding": "in-process",
+          "features": {
+            "tokenPurpose": "access",
+            "issuerId": "example-issuer",
+            "audiences": [
+              "example-api"
+            ]
+          }
+        }
+      ],
+      "requires": [
+        {
+          "id": "identity.oidc",
+          "versionRange": "1.0.0",
+          "binding": "https",
+          "features": {
+            "issuerId": "example-issuer",
+            "audiences": [
+              "example-api"
+            ],
+            "flows": [
+              "authorization_code"
+            ]
+          },
+          "cardinality": "one"
+        }
+      ],
+      "configSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "security": {
+        "permissionScopes": [],
+        "secretRefs": []
+      }
+    },
+    {
+      "manifestVersion": 1,
+      "moduleId": "issuer-example",
+      "moduleVersion": "1.0.0",
+      "type": "identity",
+      "source": {
+        "reference": "example:issuer-example",
+        "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+      },
+      "targets": [
+        "external"
+      ],
+      "provides": [
+        {
+          "id": "identity.oidc",
+          "version": "1.0.0",
+          "binding": "https",
+          "features": {
+            "issuerId": "example-issuer",
+            "audiences": [
+              "example-api"
+            ],
+            "flows": [
+              "authorization_code"
+            ]
+          }
+        }
+      ],
+      "requires": [],
+      "configSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "security": {
+        "permissionScopes": [],
+        "secretRefs": []
+      }
+    }
+  ],
+  "instances": [
+    {
+      "id": "postgres-example",
+      "moduleId": "postgres-example",
+      "moduleVersion": "1.0.0"
+    },
+    {
+      "id": "api-example",
+      "moduleId": "api-example",
+      "moduleVersion": "1.0.0"
+    },
+    {
+      "id": "web-example",
+      "moduleId": "web-example",
+      "moduleVersion": "1.0.0"
+    },
+    {
+      "id": "verifier-example",
+      "moduleId": "verifier-example",
+      "moduleVersion": "1.0.0"
+    },
+    {
+      "id": "issuer-example",
+      "moduleId": "issuer-example",
+      "moduleVersion": "1.0.0"
+    }
+  ],
+  "connections": [
+    {
+      "consumer": "api-example",
+      "requirement": "sql.postgres",
+      "provider": "postgres-example",
+      "offer": "sql.postgres",
+      "expected": "direct-after-conformance"
+    },
+    {
+      "consumer": "api-example",
+      "requirement": "identity.jwt",
+      "provider": "verifier-example",
+      "offer": "identity.jwt",
+      "expected": "direct-after-conformance"
+    },
+    {
+      "consumer": "web-example",
+      "requirement": "http.openapi",
+      "provider": "api-example",
+      "offer": "http.openapi",
+      "expected": "direct-after-conformance"
+    },
+    {
+      "consumer": "verifier-example",
+      "requirement": "identity.oidc",
+      "provider": "issuer-example",
+      "offer": "identity.oidc",
+      "expected": "direct-after-conformance"
+    }
+  ],
+  "negativeCases": [
+    {
+      "requirement": "sql.postgres",
+      "offer": "sql.mysql",
+      "expected": "reject",
+      "reason": "Different wire protocols and SQL dialects."
+    },
+    {
+      "requirement": "queue.amqp",
+      "offer": "stream.kafka",
+      "expected": "reject",
+      "reason": "Delivery and acknowledgment semantics differ."
+    },
+    {
+      "requirement": "http.openapi",
+      "offer": "http.openapi",
+      "expected": "adapter-candidate",
+      "reason": "A renamed response field needs an explicit reviewed mapping, pinned source and conformance tests.",
+      "mapping": {
+        "from": "displayName",
+        "to": "name"
+      },
+      "approvalRequired": true
+    },
+    {
+      "requirement": "identity.jwt",
+      "offer": "identity.jwt",
+      "expected": "reject",
+      "reason": "An ID token verifier cannot satisfy an access token requirement.",
+      "requiredFeatures": {
+        "tokenPurpose": "access"
+      },
+      "providedFeatures": {
+        "tokenPurpose": "id"
+      }
+    }
+  ]
+}

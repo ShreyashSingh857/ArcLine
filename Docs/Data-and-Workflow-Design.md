@@ -71,3 +71,7 @@ vertical slice should prove a small data model and generated API end to end.
 The approved first generator uses Prisma with Node.js and PostgreSQL. Future
 SQL-oriented and direct SQL generation paths are in scope for expansion.
 See [Generator strategy](Generator-Strategy.md).
+
+The proposed module vocabulary, typed ports and compatibility rules are
+documented in the [module contract research](Module-Contracts/README.md).
+The proposal requires review before implementation.
