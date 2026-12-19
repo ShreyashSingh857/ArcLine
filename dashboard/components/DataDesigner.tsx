@@ -5,6 +5,8 @@ import { ApiError, request } from '../lib/api';
 import { accessModes, deleteRules, fieldTypes, operations, newEntity, removeEntity, removeField, validateModel,
   type AccessMode, type DataModel, type DeleteRule, type FieldType, type ModelEntity, type ModelField, type ModelRelationship } from '../lib/data-model';
 
+type GenerationPreview = { revision: number; files: { path: string; content: string }[] };
+
 export function DataDesigner({ projectId, token }: { projectId: string; token: string }) {
   const [model, setModel] = useState<DataModel | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -14,15 +16,18 @@ export function DataDesigner({ projectId, token }: { projectId: string; token: s
   const [source, setSource] = useState('');
   const [target, setTarget] = useState('');
   const [rule, setRule] = useState<DeleteRule>('restrict');
+  const [preview, setPreview] = useState<GenerationPreview | null>(null);
+  const [previewPath, setPreviewPath] = useState('');
+  const [previewing, setPreviewing] = useState(false);
   const path = '/projects/' + projectId + '/data-model';
   const load = useCallback(async () => {
     try {
       const result = await request<DataModel>(path, { token });
-      setModel(result); setDirty(false); setConflict(false); setMessage('');
+      setModel(result); setDirty(false); setConflict(false); setMessage(''); setPreview(null);
     } catch (e) { setMessage((e as Error).message); }
   }, [path, token]);
   useEffect(() => { void load(); }, [load]);
-  function edit(next: DataModel) { setModel(next); setDirty(true); setMessage(''); }
+  function edit(next: DataModel) { setModel(next); setDirty(true); setMessage(''); setPreview(null); }
   function entityEdit(id: string, update: (e: ModelEntity) => ModelEntity) {
     if (model) edit({ ...model, entities: model.entities.map(e => e.id === id ? update(e) : e) });
   }
@@ -36,12 +41,21 @@ export function DataDesigner({ projectId, token }: { projectId: string; token: s
     setSaving(true); setMessage('');
     try {
       const saved = await request<DataModel>(path, { method: 'PUT', token, body: model });
-      setModel(saved); setDirty(false); setConflict(false); setMessage('Data model saved.');
+      setModel(saved); setDirty(false); setConflict(false); setMessage('Data model saved.'); setPreview(null);
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
         setConflict(true); setMessage('This model changed elsewhere. Reload to discard local edits.');
       } else setMessage((e as Error).message);
     } finally { setSaving(false); }
+  }
+  async function generatePreview() {
+    if (!model || dirty || conflict) return;
+    setPreviewing(true); setMessage(''); setPreview(null);
+    try {
+      const result = await request<GenerationPreview>('/projects/' + projectId + '/generation-preview', { method: 'POST', token });
+      setPreview(result); setPreviewPath(result.files[0]?.path ?? '');
+    } catch (e) { setMessage((e as Error).message); }
+    finally { setPreviewing(false); }
   }
   function addRelationship() {
     if (!model || !source || !target) return;
@@ -69,9 +83,20 @@ export function DataDesigner({ projectId, token }: { projectId: string; token: s
     {!model ? <button onClick={() => void load()}>Load data model</button> : <>
       <p>Revision {model.revision}{dirty ? ' · unsaved' : ''}</p>
       <button disabled={!dirty || saving || conflict} onClick={() => void save()}>Save data model</button>{' '}
-      <button className="secondary" disabled={saving} onClick={() => { if (!dirty || confirm('Discard unsaved model changes?')) void load(); }}>Reload</button>{' '}
-      <button disabled={saving} onClick={() => edit({ ...model, entities: [...model.entities, newEntity(crypto.randomUUID(), 'Entity' + (model.entities.length + 1))] })}>Add entity</button>
-      <fieldset disabled={saving}>
+      <button className="secondary" disabled={dirty || conflict || saving || previewing} onClick={() => void generatePreview()}>{previewing ? 'Generating…' : 'Preview generated files'}</button>{' '}
+      {dirty && <p>Save your changes before generating a preview.</p>}
+      {preview && <section aria-label="Generation preview">
+        <h3>Generated files · revision {preview.revision}</h3>
+        {preview.files.length ? <>
+          <label>File<select value={previewPath} onChange={e => setPreviewPath(e.target.value)}>
+            {preview.files.map(file => <option key={file.path} value={file.path}>{file.path}</option>)}
+          </select></label>
+          <pre style={{ overflow: 'auto', maxHeight: '32rem' }}><code>{preview.files.find(file => file.path === previewPath)?.content}</code></pre>
+        </> : <p>No files generated.</p>}
+      </section>}
+      <button className="secondary" disabled={saving || previewing} onClick={() => { if (!dirty || confirm('Discard unsaved model changes?')) void load(); }}>Reload</button>{' '}
+      <button disabled={saving || previewing} onClick={() => edit({ ...model, entities: [...model.entities, newEntity(crypto.randomUUID(), 'Entity' + (model.entities.length + 1))] })}>Add entity</button>
+      <fieldset disabled={saving || previewing}>
         {model.entities.map(entity => <fieldset key={entity.id}>
           <legend>{entity.name || 'Entity'}</legend>
           <label>Entity name<input value={entity.name} onChange={e => entityEdit(entity.id, item => ({ ...item, name: e.target.value }))} /></label>
