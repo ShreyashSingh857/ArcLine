@@ -35,6 +35,22 @@ model Project {
   dataModelRevision Int @default(0)
   updatedAt   DateTime @updatedAt
   createdAt   DateTime @default(now())
+  builds      Build[]
   owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   @@index([ownerId])
+}
+
+model Build {
+  id        String   @id @default(uuid())
+  projectId String
+  revision  Int
+  status    String   @default("pending")
+  snapshot  Json
+  result    Json?
+  error     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  @@index([status, createdAt])
+  @@index([projectId])
 }
