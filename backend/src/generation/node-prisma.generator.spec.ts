@@ -10,6 +10,13 @@ const model = (): DataModelDefinition => ({ schemaVersion: 1, entities: [entity(
 const file = (m: DataModelDefinition, path: string) => generateNodePrisma(m).find(f => f.path === path)!.content;
 
 describe('Node Prisma generation', () => {
+  it('pins compatible Nest packages and the scoped Prisma security override', () => {
+    const pkg = JSON.parse(file(model(), 'package.json'));
+    expect(pkg.dependencies['@nestjs/common']).toBe('11.2.14');
+    expect(pkg.dependencies['@nestjs/core']).toBe('11.2.14');
+    expect(pkg.dependencies['@nestjs/platform-express']).toBe('11.2.14');
+    expect(pkg.overrides['@prisma/config'].effect).toBe('3.22.1');
+  });
   it('is deterministic and includes explicit JWT and access checks', () => {
     const m = model();
     expect(generateNodePrisma(m)).toEqual(generateNodePrisma(m));
