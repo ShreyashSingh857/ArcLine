@@ -1,2 +1,4 @@
-.codex
+/.codex/
 .env
+
+.worktrees/

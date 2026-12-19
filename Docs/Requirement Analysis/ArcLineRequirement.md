@@ -20,6 +20,23 @@ Developers can construct an application blueprint through a drag-and-drop dashbo
 
 # 2. Functional Requirements
 
+## Visual data modeling and API generation
+
+- Let users create entities, fields, constraints and relationships in a visual designer.
+- Allow optional AI suggestions that users can review and edit.
+- Keep definitions database-independent and support PostgreSQL first.
+- Generate CRUD operations for every entity by default and let users disable individual operations.
+- Validate definitions and access policies before generating schema, migrations, APIs and tests.
+- Preserve stable IDs and Blueprint revisions across edits and document upgrades.
+
+## Business workflows and module integration
+
+- Plan a visual workflow designer with typed inputs, outputs and execution connections.
+- Start with entity operations and conditions. Add transaction and error handling incrementally.
+- Support custom typed functions and reusable ModuleHub operations for specialized logic.
+- Validate module operation contracts and mappings. Generate and verify adapters during builds when required.
+- Require review of AI-generated changes and define failure handling for external side effects.
+
 ## FR-01 — User Authentication
 
 ArcLine shall support user registration and authentication.

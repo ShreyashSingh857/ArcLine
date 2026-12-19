@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { request, type Session, type Project, type User } from '../lib/api';
 import { BlueprintEditor } from '../components/BlueprintEditor';
+import { ModuleHub } from '../components/modulehub/ModuleHub';
 
 export default function Dashboard() {
   const [session, setSession] = useState<Session | null>(null);
@@ -11,6 +12,9 @@ export default function Dashboard() {
   const [error, setError] = useState('');
   const [register, setRegister] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [showHub, setShowHub] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   useEffect(() => {
     request<Session>('/auth/refresh', { method: 'POST' }).then(setSession).catch(() => {}).finally(() => setLoading(false));
   }, []);
@@ -27,7 +31,7 @@ export default function Dashboard() {
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
   async function logout() {
-    try { await request('/auth/logout', { method: 'POST' }); setSession(null); setSelected(null); setProjects([]); setError(''); }
+    try { await request('/auth/logout', { method: 'POST' }); setSession(null); setSelected(null); setShowHub(false); setProjects([]); setError(''); setPassword(''); }
     catch (e) { setError((e as Error).message); }
   }
   async function create(event: React.FormEvent<HTMLFormElement>) {
@@ -45,15 +49,19 @@ export default function Dashboard() {
   }
   if (loading) return <main>Loading ArcLine…</main>;
   return <main>
-    <header><strong>◈ ArcLine</strong><span>{session?.user.email}</span>{session && <button onClick={logout}>Log out</button>}</header>
+    <header><strong>◈ ArcLine</strong><span>{session?.user.email}</span>{session && <><button className="secondary" onClick={() => { setSelected(null); setShowHub(true); }}>ModuleHub</button><button onClick={logout}>Log out</button></>}</header>
     {error && <p role="alert" className="error">{error}</p>}
     {!session ? <section className="panel auth">
       <p className="eyebrow">Developer workspace</p><h1>{register ? 'Create an account' : 'Sign in'}</h1>
-      <form onSubmit={login}><label>Email<input name="email" type="email" required autoComplete="email" /></label>
-      <label>Password<input name="password" type="password" required minLength={12} maxLength={128} autoComplete={register ? 'new-password' : 'current-password'} /></label>
+      <form onSubmit={login}><label>Email<input name="email" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
+      <label>Password<input name="password" type="password" required minLength={12} maxLength={128} autoComplete={register ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} /></label>
       <button disabled={busy}>{register ? 'Register' : 'Sign in'}</button></form>
+      {process.env.NEXT_PUBLIC_ENABLE_DEMO_CREDENTIALS === 'true' && <div>
+        <button type="button" className="secondary" onClick={() => { setEmail('demo@arcline.example'); setPassword('ArcLineDemo2026!'); setError(''); }}>Fill demo credentials</button>
+        <p className="muted">Shared testing account. Register it once before signing in. Do not store private data here.</p>
+      </div>}
       <button className="secondary" onClick={() => { setRegister(!register); setError(''); }}>{register ? 'Already registered? Sign in' : 'Create an account'}</button>
-    </section> : selected ? <>
+    </section> : showHub ? <ModuleHub token={session.accessToken} onBack={() => setShowHub(false)} /> : selected ? <>
       <button className="secondary" onClick={() => setSelected(null)}>← Projects</button>
       <h1>{selected.name}</h1><BlueprintEditor projectId={selected.id} token={session.accessToken} />
     </> : <>
