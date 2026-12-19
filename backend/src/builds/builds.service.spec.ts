@@ -22,4 +22,10 @@ describe('generation preview', () => {
     await expect(builds.preview('other', 'project')).rejects.toThrow('not found');
     expect(generateNodePrisma).not.toHaveBeenCalled();
   });
+
+  it('rejects an empty model before generation', async () => {
+    projects.dataModel.mockResolvedValue({ schemaVersion: 1, revision: 0, entities: [], relationships: [] });
+    await expect(builds.preview('user', 'project')).rejects.toThrow('at least one entity');
+    expect(generateNodePrisma).not.toHaveBeenCalled();
+  });
 });

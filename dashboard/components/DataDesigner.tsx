@@ -113,7 +113,7 @@ export function DataDesigner({ projectId, token }: { projectId: string; token: s
               {accessModes.map(mode => <option key={mode} disabled={mode === 'authenticated' && !entity.authEnabled}>{mode}</option>)}
             </select>
           </label>)}
-          {entity.operations.some(op => entity.access?.[op] === 'public') && <p role="alert">Public operations allow unauthenticated access.</p>}
+          {entity.operations.some(op => entity.access?.[op] === 'public') && <p role="alert">{entity.authEnabled ? 'Public operations still require JWT while authentication is enabled.' : 'Public operations allow unauthenticated access.'}</p>}
           {entity.fields.map(field => <fieldset key={field.id}>
             <legend>{field.name || 'Field'}</legend>
             <label>Field name<input value={field.name} onChange={e => fieldEdit(entity.id, field.id, f => ({ ...f, name: e.target.value }))} /></label>
