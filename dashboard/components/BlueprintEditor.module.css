@@ -1,4 +1,6 @@
 .editor { height: 100%; min-height: 420px; display: flex; flex-direction: column; margin: 0; background: #141923; }
+.editor:fullscreen, .maximized { width: 100vw; height: 100dvh; min-height: 0; background: #141923; container-type: inline-size; }
+.maximized { position: fixed; inset: 0; z-index: 1000; }
 .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 20px; border-bottom: 1px solid #30394a; }
 .header h1 { font-size: 1.65rem; margin: 3px 0 0; }
 .kicker { color: #a89bf3; font-size: .67rem; font-weight: 750; letter-spacing: .14em; }
@@ -33,9 +35,13 @@
 .canvas :global(.react-flow__controls-button) { background: #242d3c; border-color: #394457; fill: #dce4f2; }
 .canvas :global(.react-flow__controls-button:hover) { background: #394257; }
 .canvas :global(.react-flow__handle) { width: 10px; height: 10px; background: #b1a2ff; border: 2px solid #242b3b; }
-.canvasBar { position: absolute; z-index: 5; top: 12px; left: 12px; right: 12px; pointer-events: none; display: flex; align-items: center; justify-content: space-between; }
-.canvasBar span { color: #8895ad; font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; }
+.canvasBar { position: absolute; z-index: 5; top: 8px; left: 8px; right: 8px; pointer-events: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.toolGroup { display: flex; align-items: center; gap: 5px; min-width: 0; pointer-events: auto; }
+.toolGroup button { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; font-size: .76rem; background: #252e3e; color: #e2e7f4; border-color: #394457; }
+.toolGroup button:not(.secondary) { background: #a59bff; color: #111225; }
+.canvasBar .status { color: #aab7cc; font-size: .7rem; letter-spacing: normal; white-space: nowrap; }
 .toggle { display: none; pointer-events: auto; }
+.toolGroup .toggle { display: none; }
 .node { display: flex; align-items: center; gap: 10px; width: 188px; min-height: 66px; padding: 10px 12px; background: #263044; border: 1px solid #46536a; border-radius: 12px; color: #edf1fa; box-shadow: 0 5px 15px #0004; }
 .node > div { display: grid; min-width: 0; }
 .node strong { font-size: .85rem; line-height: 1.25; overflow-wrap: anywhere; }
@@ -70,11 +76,15 @@
   .inspector { right: 0; }
   .library.open, .inspector.open { display: flex; }
   .toggle, .close { display: inline-flex; }
+  .toolGroup .toggle { display: inline-flex; }
   .close { background: transparent; color: #dce4f2; padding: 2px 8px; }
 }
 @container (max-width: 520px) {
   .header { padding: 10px; flex-wrap: wrap; }
   .headerActions { flex-wrap: wrap; }
   .status { display: none; }
+  .canvasBar { left: 5px; right: 5px; gap: 2px; }
+  .toolGroup { gap: 3px; }
+  .toolGroup button { padding: 4px 5px; }
   .canvas :global(.react-flow__minimap) { display: none; }
 }

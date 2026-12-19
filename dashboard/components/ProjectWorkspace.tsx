@@ -27,21 +27,20 @@ export function ProjectWorkspace({ project, token, onBack }: { project: Project;
         if ((!blueprintDirty && !dataDirty) || confirm('Discard unsaved workspace changes and return to projects?')) onBack();
       }}><WorkspaceIcon name="back" /> Projects</button>
       <span className={styles.divider} />
-      <div className={styles.project}><span>PROJECT WORKSPACE</span><strong>{project.name}</strong></div>
+      <div className={styles.project}><strong>{project.name}</strong></div>
+      <div className={styles.tabs} role="tablist" aria-label="Workspace views">
+        {(['blueprint', 'data'] as const).map(tab => <button key={tab} role="tab"
+          aria-selected={split || view === tab} className={split || view === tab ? styles.active : ''}
+          draggable onDragStart={e => { e.dataTransfer.setData('text/plain', tab); e.dataTransfer.effectAllowed = 'move'; }}
+          onClick={() => select(tab)}>
+          <WorkspaceIcon name={tab === 'blueprint' ? 'layers' : 'database'} /> {tab === 'blueprint' ? 'Blueprint' : 'Data designer'}
+        </button>)}
+      </div>
       <div className={styles.actions}>
         <button className={styles.outline} onClick={() => setSplit(!split)} aria-pressed={split}>
           <WorkspaceIcon name="split" /> {split ? 'Single view' : 'Split view'}
         </button>
       </div>
-    </div>
-    <div className={styles.tabs} role="tablist" aria-label="Workspace views">
-      {(['blueprint', 'data'] as const).map(tab => <button key={tab} role="tab"
-        aria-selected={!split && view === tab} className={!split && view === tab ? styles.active : ''}
-        draggable onDragStart={e => { e.dataTransfer.setData('text/plain', tab); e.dataTransfer.effectAllowed = 'move'; }}
-        onClick={() => select(tab)}>
-        <WorkspaceIcon name={tab === 'blueprint' ? 'layers' : 'database'} /> {tab === 'blueprint' ? 'Blueprint' : 'Data designer'}
-      </button>)}
-      <span className={styles.hint}>Drag a tab into the workspace to split</span>
     </div>
     <div ref={area} className={styles.area} onDragOver={e => {
       if (e.dataTransfer.types.includes('text/plain')) { e.preventDefault(); setDragOver(true); }

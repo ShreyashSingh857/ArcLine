@@ -1,6 +1,7 @@
 .designer { height: 100%; min-height: 420px; display: flex; flex-direction: column; margin: 0; background: #151a25; }
-.header { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 18px 20px; border-bottom: 1px solid #30394a; }
-.header h1 { font-size: 1.65rem; margin: 3px 0 0; }
+.header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 10px; border-bottom: 1px solid #30394a; }
+.header h1 { font-size: 1rem; margin: 0; }
+.actions button { padding: 5px 9px; font-size: .8rem; }
 .kicker { color: #a89bf3; font-size: .67rem; font-weight: 750; letter-spacing: .14em; }
 .actions, .sideHead, .titleRow { display: flex; align-items: center; gap: 8px; }
 .actions button, .sideHead button { display: inline-flex; align-items: center; gap: 6px; }

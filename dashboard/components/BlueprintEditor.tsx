@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ReactFlow, Background, BackgroundVariant, Controls, MiniMap, Handle, Position, NodeToolbar,
   applyNodeChanges, applyEdgeChanges, addEdge, type Node, type Edge, type Connection, type NodeChange,
   type EdgeChange, type ReactFlowInstance, type NodeProps } from '@xyflow/react';
@@ -51,11 +52,37 @@ export function BlueprintEditor({ projectId, token, compact = false, onDirtyChan
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; node?: string } | null>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [fallbackFullscreen, setFallbackFullscreen] = useState(false);
+  const editor = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const flow = useRef<ReactFlowInstance<FlowNode, Edge> | null>(null);
   const insertion = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => {
+    const changed = () => { setFullscreen(document.fullscreenElement === editor.current); };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFallbackFullscreen(false);
+    };
+    document.addEventListener('fullscreenchange', changed);
+    window.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('fullscreenchange', changed);
+      window.removeEventListener('keydown', escape);
+    };
+  }, []);
+  async function toggleFullscreen() {
+    if (fallbackFullscreen) { setFallbackFullscreen(false); return; }
+    if (document.fullscreenElement === editor.current) {
+      try { await document.exitFullscreen(); } catch { setFullscreen(false); }
+      return;
+    }
+    try {
+      if (!editor.current?.requestFullscreen) throw new Error('Fullscreen unavailable');
+      await editor.current.requestFullscreen();
+    } catch { setFallbackFullscreen(true); }
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -167,15 +194,7 @@ export function BlueprintEditor({ projectId, token, compact = false, onDirtyChan
     if (e) insertion.current = { x: e.clientX, y: e.clientY };
     setLibraryOpen(true); setMenu(null); setTimeout(() => searchInput.current?.focus(), 0);
   }
-  return <section className={styles.editor} aria-label="Blueprint editor">
-    <div className={styles.header}>
-      <div><span className={styles.kicker}>VISUAL COMPOSITION</span><h1>Blueprint</h1></div>
-      <div className={styles.headerActions}>
-        <span className={styles.status}><i /> {dirty ? 'Unsaved changes' : 'Saved'} · r{revision}</span>
-        <button className="secondary" disabled={saving} onClick={() => { if (!dirty || confirm('Discard unsaved blueprint changes?')) void load(); }}>Reload</button>
-        <button onClick={() => void save()} disabled={!dirty || saving || conflict}><WorkspaceIcon name="save" /> {saving ? 'Saving…' : 'Save'}</button>
-      </div>
-    </div>
+  const content = <section ref={editor} className={styles.editor + (fallbackFullscreen ? ' ' + styles.maximized : '')} aria-label="Blueprint editor">
     {message && <div className={styles.message} role="status">{message}<button className="secondary" onClick={() => setMessage('')} aria-label="Dismiss message">×</button></div>}
     <div className={styles.body}>
       <aside className={styles.library + (libraryOpen ? ' ' + styles.open : '')}>
@@ -208,9 +227,18 @@ export function BlueprintEditor({ projectId, token, compact = false, onDirtyChan
         if (item) { e.preventDefault(); e.stopPropagation(); insertion.current = { x: e.clientX, y: e.clientY }; addModule(item); }
       }}>
         <div className={styles.canvasBar}>
-          <button className={'secondary ' + styles.toggle} onClick={() => openLibrary()}><WorkspaceIcon name="plus" /> Modules</button>
-          <span>Canvas</span>
-          <button className={'secondary ' + styles.toggle} onClick={() => setInspectorOpen(!inspectorOpen)}><WorkspaceIcon name="settings" /> Inspector</button>
+          <div className={styles.toolGroup}>
+            <button className={'secondary ' + styles.toggle} onClick={() => openLibrary()}><WorkspaceIcon name="plus" /> Modules</button>
+            <span className={styles.status}><i /> {dirty ? 'Unsaved' : 'Saved'} · r{revision}</span>
+            <button className="secondary" disabled={saving} onClick={() => { if (!dirty || confirm('Discard unsaved blueprint changes?')) void load(); }}>Reload</button>
+            <button onClick={() => void save()} disabled={!dirty || saving || conflict}><WorkspaceIcon name="save" size={15} /> {saving ? 'Saving…' : 'Save'}</button>
+          </div>
+          <div className={styles.toolGroup}>
+            <button className={'secondary ' + styles.toggle} onClick={() => setInspectorOpen(!inspectorOpen)}><WorkspaceIcon name="settings" /> Inspector</button>
+            <button className="secondary" aria-label={fullscreen || fallbackFullscreen ? 'Exit fullscreen canvas' : 'Fullscreen canvas'}
+              title={fullscreen || fallbackFullscreen ? 'Exit fullscreen' : 'Maximize canvas'} aria-pressed={fullscreen || fallbackFullscreen}
+              onClick={() => void toggleFullscreen()}><WorkspaceIcon name={fullscreen || fallbackFullscreen ? 'minimize' : 'maximize'} size={17} /></button>
+          </div>
         </div>
         {loading ? <p className={styles.empty}>Loading blueprint…</p> : <ReactFlow<FlowNode, Edge> nodes={displayNodes} edges={edges} nodeTypes={nodeTypes}
           onInit={instance => { flow.current = instance; }} onNodesChange={(changes: NodeChange<FlowNode>[]) => {
@@ -258,4 +286,5 @@ export function BlueprintEditor({ projectId, token, compact = false, onDirtyChan
       </aside>
     </div>
   </section>;
+  return fallbackFullscreen ? createPortal(content, document.body) : content;
 }

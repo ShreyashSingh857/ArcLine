@@ -96,7 +96,7 @@ export function DataDesigner({ projectId, token, onDirtyChange }: { projectId: s
   }
   return <section className={styles.designer} aria-label="Data designer">
     <div className={styles.header}>
-      <div><span className={styles.kicker}>SCHEMA WORKSPACE</span><h1>Data designer</h1></div>
+      <h1>Data designer</h1>
       <div className={styles.actions}>
         {model && <span className={styles.status}>r{model.revision}{dirty ? ' · unsaved' : ' · saved'}</span>}
         <button className="secondary" disabled={saving || previewing} onClick={() => {
