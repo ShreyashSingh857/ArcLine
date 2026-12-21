@@ -14,3 +14,42 @@ The milestone is a fresh ArcLine project that can select published modules, reso
 | Record what remains | Track failures by stage and distinguish API-to-runtime coverage from manual browser coverage. |
 
 The executable source, ZIPs, synthetic data, and run receipts live in the gitignored `.local-modules/regression/` directory. The suite uses private uploads and local services. Browser coverage and API-to-runtime coverage are separate.
+
+## Cases
+
+| Application | Storage | Connection path |
+| --- | --- | --- |
+| Stockroom Inventory | PostgreSQL | Direct |
+| Neighborhood Library | PostgreSQL | Direct |
+| Clinic Schedule Demo | PostgreSQL | Direct |
+| Course Directory | PostgreSQL | Direct |
+| Maintenance Desk | PostgreSQL | Direct |
+| Issue Tracker | PostgreSQL | Direct |
+| Venue Events | Memory | Direct |
+| Research Archive | PostgreSQL | Build-time Gemma adapter |
+| Commerce Product List | Memory | Direct |
+| Volunteer Roster | Memory | Build-time Gemma adapter |
+
+The cases reuse the same item view, PostgreSQL provider or memory provider, and records interface. Each domain has its own publisher and synthetic records. PostgreSQL cases also exercise per-domain enum values through schema generation. The adapter cases deliberately change the list return shape while retaining the same contract version and binding.
+
+## Design observations
+
+- A reusable contract worked across these domains. Keep it narrow and explicit. There is no evidence from this matrix that a new universal integration layer is needed.
+- Saved node configuration does not yet drive arbitrary package behavior through the build. Thin domain publishers supply data that a future typed configuration boundary could express more directly.
+- The harness has to assemble the same profile import, canvas, and port mapping steps the builder UI performs. Blueprint should eventually own port-level bindings and validation should return the same resolved plan that the build accepts.
+- Keep API-to-runtime regression as an acceptance check. Add a fresh-project manual GUI walkthrough and a browser regression as a separate milestone. Confirm keyboard operation, expiry and save conflicts there.
+
+## Defects found during the run
+
+- The existing fresh-project PostgreSQL wire definition prevented importing a concrete pool package with the same contract ID. Fresh projects now have a dedicated pool contract and a separate wire example. Existing saved project definitions keep their original data.
+- The initial Research Archive adapter returned a shape that lacked a callable `list` method. The isolated consumer check rejected it and the repair loop produced a working export on build attempt two.
+- Volunteer Roster initially failed before the sandbox because the model returned parseable JSON with an invalid adapter file path. The worker now asks once for a corrected response while enforcing the original path and file limits. The Volunteer Roster rerun passed on build attempt two and recovered its export from a new authenticated session.
+- The Inventory rerun selected the exact saved schema revision on its PostgreSQL node, recovered its build from history in a new session, and verified the full list plus category filtering after starting the export.
+
+## Final verification
+
+Final receipt `.local-modules/regression/runs/68c347e6/results.json` records **10 of 10 passing** in one sweep on the final code. Each exported application started with its own Compose project and served its page, exact record list, and category-filtered response. All ten exports were recovered from project build history after a new authenticated session. All seven PostgreSQL cases used saved schema revision 1.
+
+All eight direct applications passed in one build attempt. Research Archive passed in one build attempt using Gemma 4 E4B. Volunteer Roster passed in two build attempts using the same local model. The full case time included export and application startup. It ranged from about 7 to 14 seconds for direct cases and was about 28 and 67 seconds for the AI cases on this machine.
+
+The final platform checks passed 96 backend and 33 dashboard tests, both application builds, and the local Compose rebuild. Browser control could not start on this host. Manual GUI verification remains open.
