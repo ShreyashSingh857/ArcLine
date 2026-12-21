@@ -7,6 +7,8 @@ import type { Blueprint } from '../lib/api';
 import { canvasId, projectCanvas } from '../lib/canvas-composition';
 import styles from './CompositionLab.module.css';
 import { MetadataFields } from './MetadataFields';
+import { LocalBuild } from './LocalBuild';
+import { request } from '../lib/api';
 
 type Section = 'contracts' | 'drivers' | 'modules' | 'blueprints';
 type Item = Contract | Driver | AbstractModule | LabBlueprint;
@@ -113,6 +115,16 @@ export function CompositionLab({ projectId, token, onDirtyChange, canvas, focusC
     try { const next = await saveLab(projectId, token, doc); setDoc(next); setDirty(false); setResult(null); setMessage('Composition saved.'); }
     catch (e) { setMessage((e as Error).message); } finally { setBusy(false); }
   }
+  async function loadCommerce() {
+    if (!doc || !confirm('Replace the current composition draft with the ecommerce reference? Save to apply the replacement.')) return;
+    setBusy(true);
+    try {
+      const profile = await request<LabDocument>('/projects/' + projectId + '/concrete-profile', { token });
+      edit({ ...profile, revision: doc.revision });
+      setSection('blueprints'); setSelected('storefront');
+      setMessage('Ecommerce template loaded. Save composition before building.');
+    } catch (e) { setMessage((e as Error).message); } finally { setBusy(false); }
+  }
   async function validate() {
     if (!doc || !blueprint) return;
     setBusy(true);
@@ -137,6 +149,7 @@ export function CompositionLab({ projectId, token, onDirtyChange, canvas, focusC
   return <section className={styles.lab} ref={lab}>
     <header className={styles.header}><div><h1>Composition Lab</h1><p>Design and validate abstract integrations without executing code.</p></div>
       <div className={styles.actions}><button className="secondary" disabled={busy} onClick={() => { if (!dirty || confirm('Discard unsaved composition changes?')) void reload(); }}>Reload</button>
+      <button className="secondary" disabled={!doc || busy} onClick={() => void loadCommerce()}>Load ecommerce template</button>
       <button disabled={!dirty || busy} onClick={() => void save()}>Save composition</button></div></header>
     {message && <p role="status">{message}</p>}
     {!doc ? <button onClick={() => void reload()}>Load composition</button> : <>
@@ -147,6 +160,8 @@ export function CompositionLab({ projectId, token, onDirtyChange, canvas, focusC
       </aside><div className={styles.detail}>
       {item && (blueprint ? <>
         <div className={styles.actions}><h2>{blueprint.name}</h2><button onClick={() => void validate()} disabled={busy || incomplete}>Validate blueprint</button></div>
+        {!linked && blueprint.id === 'storefront' && blueprint.nodes.some(n => n.moduleId === 'catalog') &&
+          <LocalBuild key={projectId + blueprint.id} projectId={projectId} token={token} concreteId={blueprint.id} disabled={dirty || busy} />}
         {linked ? <p>Saved canvas · revision {canvas?.revision}. Edit the name and connections in Blueprint.
           {canvasDirty && ' Unsaved canvas edits are excluded.'} Save composition to keep your mappings.</p> :
         <label>Blueprint name<input value={blueprint.name} onChange={e => updateBlueprint({ ...blueprint, name: e.target.value })} /></label>}
