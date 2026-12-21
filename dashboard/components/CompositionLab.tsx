@@ -7,6 +7,7 @@ import type { Blueprint } from '../lib/api';
 import { canvasId, projectCanvas } from '../lib/canvas-composition';
 import styles from './CompositionLab.module.css';
 import { MetadataFields } from './MetadataFields';
+import { ModuleBuildPanel } from './ModuleBuildPanel';
 import { LocalBuild } from './LocalBuild';
 import { request } from '../lib/api';
 
@@ -159,6 +160,7 @@ export function CompositionLab({ projectId, token, onDirtyChange, canvas, focusC
         {doc[section].map(x => <button key={x.id} className={selected === x.id ? '' : 'secondary'} onClick={() => { setSelected(x.id); setResult(null); }}>{section === 'blueprints' && x.id === canvasId ? 'Canvas · ' : ''}{x.name}</button>)}
       </aside><div className={styles.detail}>
       {item && (blueprint ? <>
+        <ModuleBuildPanel projectId={projectId} token={token} blueprint={blueprint} doc={doc} dirty={dirty || canvasDirty} onImport={edit} />
         <div className={styles.actions}><h2>{blueprint.name}</h2><button onClick={() => void validate()} disabled={busy || incomplete}>Validate blueprint</button></div>
         {!linked && blueprint.id === 'storefront' && blueprint.nodes.some(n => n.moduleId === 'catalog') &&
           <LocalBuild key={projectId + blueprint.id} projectId={projectId} token={token} concreteId={blueprint.id} disabled={dirty || busy} />}
