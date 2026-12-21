@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ReactFlow, Background, Controls, type NodeChange, type Node, type Edge, applyNodeChanges } from '@xyflow/react';
 import { loadLab, saveLab, validateLab, uid, type LabDocument, type LabValidation, type LabBlueprint, type Contract, type Driver, type AbstractModule } from '../lib/composition';
+import type { Blueprint } from '../lib/api';
+import { canvasId, projectCanvas } from '../lib/canvas-composition';
 import styles from './CompositionLab.module.css';
 import { MetadataFields } from './MetadataFields';
 
@@ -56,8 +58,12 @@ function JsonEditor({ item, section, onApply }: { item: Item; section: Section; 
   </div>;
 }
 
-export function CompositionLab({ projectId, token, onDirtyChange }: { projectId: string; token: string; onDirtyChange: (dirty: boolean) => void }) {
-  const [doc, setDoc] = useState<LabDocument | null>(null);
+export function CompositionLab({ projectId, token, onDirtyChange, canvas, focusCanvas, canvasDirty }: {
+  canvas?: Blueprint; focusCanvas: number; canvasDirty: boolean; projectId: string; token: string; onDirtyChange: (dirty: boolean) => void }) {
+  const [stored, setDoc] = useState<LabDocument | null>(null);
+  const doc = stored && canvas?.revision ? { ...stored, blueprints: [
+    projectCanvas(canvas, stored), ...stored.blueprints.filter(b => b.id !== canvasId),
+  ] } : stored;
   const [section, setSection] = useState<Section>('blueprints');
   const [selected, setSelected] = useState('');
   const [dirty, setDirty] = useState(false);
@@ -72,14 +78,31 @@ export function CompositionLab({ projectId, token, onDirtyChange }: { projectId:
   const [driver, setDriver] = useState('');
   async function reload() {
     setBusy(true);
-    try { const next = await loadLab(projectId, token); setDoc(next); setSelected(next.blueprints[0]?.id ?? ''); setSection('blueprints'); setDirty(false); setResult(null); setMessage(''); }
+    try { const next = await loadLab(projectId, token); setDoc(next); setSelected(canvas?.revision ? canvasId : next.blueprints[0]?.id ?? ''); setSection('blueprints'); setDirty(false); setResult(null); setMessage(''); }
     catch (e) { setMessage((e as Error).message); } finally { setBusy(false); }
   }
   useEffect(() => { void reload(); }, [projectId, token]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { onDirtyChange(dirty); }, [dirty, onDirtyChange]);
+  const loaded = !!stored;
+  useEffect(() => {
+    if (loaded && canvas?.revision) {
+      setSection('blueprints'); setSelected(canvasId); setResult(null); setMessage('');
+    }
+  }, [canvas, focusCanvas, loaded]);
   function edit(next: LabDocument) { setDoc(next); setDirty(true); setResult(null); setMessage(''); }
   const item = doc?.[section].find(x => x.id === selected);
   const blueprint = section === 'blueprints' ? doc?.blueprints.find(x => x.id === selected) : undefined;
+  const linked = blueprint?.id === canvasId;
+  const incomplete = linked && (blueprint.nodes.some(n => n.moduleId === 'unmapped') ||
+    blueprint.edges.some(e => e.sourcePort === 'unmapped' || e.targetPort === 'unmapped'));
+  const lab = useRef<HTMLElement>(null);
+  const handledFocus = useRef(0);
+  useEffect(() => {
+    if (!linked || busy || !focusCanvas || handledFocus.current === focusCanvas) return;
+    handledFocus.current = focusCanvas;
+    lab.current?.scrollTo(0, 0);
+    if (!incomplete) void validate();
+  }, [linked, busy, focusCanvas, incomplete]); // eslint-disable-line react-hooks/exhaustive-deps
   function updateItem(value: Item) {
     if (!doc) return;
     edit({ ...doc, [section]: doc[section].map(x => x.id === selected ? value : x) } as LabDocument);
@@ -111,25 +134,60 @@ export function CompositionLab({ projectId, token, onDirtyChange }: { projectId:
     updateBlueprint({ ...blueprint, edges: [...blueprint.edges, { id: uid(), source, target, sourcePort, targetPort, ...(driver ? { driverId: driver } : {}) }] });
     setSourcePort(''); setTargetPort(''); setDriver('');
   }
-  return <section className={styles.lab}>
+  return <section className={styles.lab} ref={lab}>
     <header className={styles.header}><div><h1>Composition Lab</h1><p>Design and validate abstract integrations without executing code.</p></div>
       <div className={styles.actions}><button className="secondary" disabled={busy} onClick={() => { if (!dirty || confirm('Discard unsaved composition changes?')) void reload(); }}>Reload</button>
       <button disabled={!dirty || busy} onClick={() => void save()}>Save composition</button></div></header>
     {message && <p role="status">{message}</p>}
     {!doc ? <button onClick={() => void reload()}>Load composition</button> : <>
       <nav className={styles.tabs}>{(Object.keys(labels) as Section[]).map(s => <button key={s} className={section === s ? '' : 'secondary'} onClick={() => { setSection(s); setSelected(doc[s][0]?.id ?? ''); setResult(null); }}>{labels[s]} ({doc[s].length})</button>)}</nav>
-      <div className={styles.layout}><aside className={styles.list}>
+      <div className={styles.layout} inert={busy}><aside className={styles.list}>
         <button onClick={() => { const next = template(section, doc); edit({ ...doc, [section]: [...doc[section], next] } as LabDocument); setSelected(next.id); }}>+ Add {section === 'modules' ? 'module' : section.slice(0, -1)}</button>
-        {doc[section].map(x => <button key={x.id} className={selected === x.id ? '' : 'secondary'} onClick={() => { setSelected(x.id); setResult(null); }}>{x.name}</button>)}
+        {doc[section].map(x => <button key={x.id} className={selected === x.id ? '' : 'secondary'} onClick={() => { setSelected(x.id); setResult(null); }}>{section === 'blueprints' && x.id === canvasId ? 'Canvas · ' : ''}{x.name}</button>)}
       </aside><div className={styles.detail}>
       {item && (blueprint ? <>
-        <div className={styles.actions}><h2>{blueprint.name}</h2><button onClick={() => void validate()} disabled={busy}>Validate blueprint</button></div>
-        <label>Blueprint name<input value={blueprint.name} onChange={e => updateBlueprint({ ...blueprint, name: e.target.value })} /></label>
-        <div className={styles.canvas}><ReactFlow nodes={nodes} edges={edges} fitView
+        <div className={styles.actions}><h2>{blueprint.name}</h2><button onClick={() => void validate()} disabled={busy || incomplete}>Validate blueprint</button></div>
+        {linked ? <p>Saved canvas · revision {canvas?.revision}. Edit the name and connections in Blueprint.
+          {canvasDirty && ' Unsaved canvas edits are excluded.'} Save composition to keep your mappings.</p> :
+        <label>Blueprint name<input value={blueprint.name} onChange={e => updateBlueprint({ ...blueprint, name: e.target.value })} /></label>}
+        {result && <div className={styles.result} role="status"><h3>{result.valid ? 'Validation passed' : 'Validation failed'}</h3>
+          {result.diagnostics.map((d, i) => <p key={i}>{d.severity} · {d.code} · {d.message}</p>)}
+          {result.plan && <details><summary>Engine handoff preview</summary><pre>{JSON.stringify(result.plan, null, 2)}</pre></details>}
+          {result.connections.map(c => <div key={c.edgeId}><strong>{c.edgeId.slice(0, 8)} · {c.status}</strong>{c.driverId && <span> · {doc.drivers.find(d => d.id === c.driverId)?.name ?? c.driverId}</span>}{c.diagnostics.map((d, i) => <p key={i}>{d.message}</p>)}</div>)}</div>}
+        <div className={styles.canvas}><ReactFlow key={selected} nodesDraggable={!linked} nodesConnectable={false} nodes={nodes} edges={edges} fitView
           onNodesChange={(changes: NodeChange[]) => {
+            if (linked) return;
             const positions = applyNodeChanges(changes.filter(c => c.type === 'position'), nodes);
             if (changes.some(c => c.type === 'position' && c.position)) updateBlueprint({ ...blueprint, nodes: blueprint.nodes.map(n => ({ ...n, position: positions.find(p => p.id === n.id)?.position ?? n.position })) });
           }}><Background /><Controls /></ReactFlow></div>
+        {linked ? <>
+          {incomplete && <p role="alert">Choose an abstract module for each canvas node and select ports for each connection.</p>}
+          {blueprint.nodes.map(n => <label className={styles.row} key={n.id}>
+            {canvas?.nodes.find(c => c.id === n.id)?.moduleVersionId} · {n.id.slice(0, 6)}
+            <select value={n.moduleId} onChange={e => updateBlueprint({ ...blueprint,
+              nodes: blueprint.nodes.map(x => x.id === n.id ? { ...x, moduleId: e.target.value } : x),
+              edges: blueprint.edges.map(x => x.source === n.id || x.target === n.id ?
+                { ...x, sourcePort: 'unmapped', targetPort: 'unmapped', driverId: undefined } : x) })}>
+              <option value="unmapped">Choose module</option>
+              {doc.modules.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
+          </label>)}
+          {blueprint.edges.map(edge => {
+            const change = (patch: Partial<typeof edge>) => updateBlueprint({ ...blueprint,
+              edges: blueprint.edges.map(x => x.id === edge.id ? { ...x, ...patch } : x) });
+            return <div className={styles.form} key={edge.id}>
+              <label>From · {edge.source.slice(0, 6)}<select value={edge.sourcePort} onChange={e => change({ sourcePort: e.target.value })}>
+                <option value="unmapped">Provided port</option>
+                {moduleFor(edge.source)?.provides.map(p => <option key={p.id}>{p.id}</option>)}</select></label>
+              <label>To · {edge.target.slice(0, 6)}<select value={edge.targetPort} onChange={e => change({ targetPort: e.target.value })}>
+                <option value="unmapped">Required port</option>
+                {moduleFor(edge.target)?.requires.map(p => <option key={p.id}>{p.id}</option>)}</select></label>
+              <label>Driver<select value={edge.driverId ?? ''} onChange={e => change({ driverId: e.target.value || undefined })}>
+                <option value="">Automatic</option>
+                {doc.drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+            </div>;
+          })}
+        </> : <>
         <div className={styles.form}><label>Module<select aria-label="Module" value={moduleChoice} onChange={e => setModuleChoice(e.target.value)}><option value="">Choose module</option>{doc.modules.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
           <button disabled={!moduleChoice} onClick={addNode}>Add node</button></div>
         <h3>Connections</h3>
@@ -144,17 +202,14 @@ export function CompositionLab({ projectId, token, onDirtyChange }: { projectId:
         {blueprint.edges.map(e => <div className={styles.row} key={e.id}><span>{moduleFor(e.source)?.name} / {e.sourcePort} → {moduleFor(e.target)?.name} / {e.targetPort}</span>
           <button className="secondary" onClick={() => updateBlueprint({ ...blueprint, edges: blueprint.edges.filter(x => x.id !== e.id) })}>Remove</button></div>)}
         {blueprint.nodes.map(n => <div className={styles.row} key={n.id}><span>{moduleFor(n.id)?.name ?? n.moduleId}</span><button className="secondary" onClick={() => updateBlueprint({ ...blueprint, nodes: blueprint.nodes.filter(x => x.id !== n.id), edges: blueprint.edges.filter(e => e.source !== n.id && e.target !== n.id) })}>Remove node</button></div>)}
-        {result && <div className={styles.result} role="status"><h3>{result.valid ? 'Validation passed' : 'Validation failed'}</h3>
-          {result.diagnostics.map((d, i) => <p key={i}>{d.severity} · {d.code} · {d.message}</p>)}
-          {result.plan && <details><summary>Engine handoff preview</summary><pre>{JSON.stringify(result.plan, null, 2)}</pre></details>}
-          {result.connections.map(c => <div key={c.edgeId}><strong>{c.edgeId.slice(0, 8)} · {c.status}</strong>{c.driverId && <span> · {doc.drivers.find(d => d.id === c.driverId)?.name ?? c.driverId}</span>}{c.diagnostics.map((d, i) => <p key={i}>{d.message}</p>)}</div>)}</div>}
-        <details><summary>Blueprint JSON</summary><JsonEditor item={blueprint} section="blueprints" onApply={v => updateItem(v)} /></details>
+        </>}
+        {!linked && <details><summary>Blueprint JSON</summary><JsonEditor item={blueprint} section="blueprints" onApply={v => updateItem(v)} /></details>}
       </> : <>
         <h2>{item.name}</h2><p>Define metadata for this {section.slice(0, -1)}. Keep its ID stable. Apply changes before saving.</p>
         {section !== 'blueprints' && <MetadataFields key={item.id} section={section} item={item as Contract | Driver | AbstractModule} doc={doc} onChange={updateItem} />}
         <details><summary>Advanced metadata JSON</summary><JsonEditor key={item.id} item={item} section={section} onApply={updateItem} /></details>
       </>)}
-      {item && <button className="secondary" onClick={() => {
+      {item && !linked && <button className="secondary" onClick={() => {
         if (!confirm('Remove this item? References may need updating.')) return;
         edit({ ...doc, [section]: doc[section].filter(x => x.id !== selected) } as LabDocument); setSelected('');
       }}>Delete selected item</button>}

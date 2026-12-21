@@ -8,17 +8,18 @@ export const BLUEPRINT_SCHEMA_VERSION = 1;
 
 // Documents written before versioning have the same graph representation as v1.
 // Never interpret a newer format as v1 or overwrite it on save.
-export function readBlueprint(value: unknown): { schemaVersion: 1; nodes: unknown[]; edges: unknown[] } {
+export function readBlueprint(value: unknown): { schemaVersion: 1; name?: string; nodes: unknown[]; edges: unknown[] } {
   if (!record(value) || (value.schemaVersion !== undefined && value.schemaVersion !== 1) ||
       !Array.isArray(value.nodes) || !Array.isArray(value.edges)) {
     throw new InternalServerErrorException('Unsupported or invalid stored Blueprint');
   }
-  return { schemaVersion: 1, nodes: value.nodes, edges: value.edges };
+  return { schemaVersion: 1, ...(typeof value.name === "string" ? { name: value.name } : {}), nodes: value.nodes, edges: value.edges };
 }
 
-export function writeBlueprint(nodes: unknown[], edges: unknown[]) {
+export function writeBlueprint(nodes: unknown[], edges: unknown[], name?: string) {
+  if (name !== undefined && (!name.trim() || name.length > 100)) throw new BadRequestException('Enter a blueprint name of 1–100 characters');
   validateGraph(nodes, edges);
-  return { schemaVersion: BLUEPRINT_SCHEMA_VERSION, nodes, edges };
+  return { schemaVersion: BLUEPRINT_SCHEMA_VERSION, ...(name ? { name: name.trim() } : {}), nodes, edges };
 }
 
 // Validate graph integrity independently of the future module compatibility validator.

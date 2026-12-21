@@ -2,7 +2,16 @@
 
 The Composition Lab lets a project author contracts, driver profiles and
 abstract modules, then connect module instances in multiple Blueprint drafts.
-The existing Blueprint editor and data builds remain independent of the lab.
+The Blueprint editor owns one named canvas per project. Save the canvas and
+choose Validate to open its latest saved revision in the lab. Older unnamed
+canvases appear as Main blueprint. The lab also keeps independent test drafts.
+Data builds remain independent of the lab.
+
+Choose abstract profiles for catalog versions without built-in mappings.
+Connections run from provider to consumer. A unique pair of ports sharing a
+contract is suggested automatically. Review the bindings and choose Save
+composition to retain them. The saved editor graph controls topology, even
+when a previous mapping exists. Node configuration is excluded from validation.
 The lab performs metadata validation and produces an engine handoff preview.
 It does not install packages, execute module code or generate an application.
 

@@ -61,9 +61,9 @@ export class ProjectsService {
     return { ...readBlueprint(project.blueprint), revision: project.revision };
   }
   async saveBlueprint(userId: string, id: string, dto: SaveBlueprintDto) {
-    const document = writeBlueprint(dto.nodes, dto.edges);
     const project = await this.get(userId, id);
-    readBlueprint(project.blueprint); // Refuse to overwrite unsupported stored versions.
+    const previous = readBlueprint(project.blueprint);
+    const document = writeBlueprint(dto.nodes, dto.edges, dto.name ?? previous.name);
     const result = await this.db.project.updateMany({
       where: { id, ownerId: userId, revision: dto.revision },
       data: { blueprint: document as never, revision: { increment: 1 } },

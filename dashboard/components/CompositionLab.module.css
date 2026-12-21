@@ -21,3 +21,16 @@
 .row { justify-content: space-between; border-bottom: 1px solid #343e51; padding: 6px; font-size: .85rem; }
 .result { background: #222c3d; border: 1px solid #455370; border-radius: 10px; padding: 12px; }
 @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } .list { flex-direction: row; flex-wrap: wrap; border-right: 0; } .detail { padding: 10px; } }
+
+.lab .header { margin: 0; padding: 8px 14px; }
+.lab .header h1 { font-size: 1rem; }
+.detail > label, .detail .form, .detail .row { max-width: 840px; }
+.detail > label:not(.row) { max-width: 380px; }
+.form label { max-width: 260px; min-width: 0; }
+.detail .row { flex-wrap: wrap; overflow-wrap: anywhere; }
+.detail select, .detail input, .detail pre { max-width: 100%; }
+.detail pre { overflow: auto; }
+.actions { flex-wrap: wrap; }
+.list button { overflow-wrap: anywhere; }
+.canvas { height: clamp(200px, 32vh, 340px); flex-shrink: 0; }
+.canvas :global(.react-flow__node-default) { background: #252d40; color: #e5e9f5; border-color: #7567af; }

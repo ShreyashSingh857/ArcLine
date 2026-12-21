@@ -11,6 +11,7 @@ export class UpdateProjectDto {
 }
 
 export class SaveBlueprintDto {
+  @ValidateIf((_object, value) => value !== undefined) @IsString() @MaxLength(100) name?: string;
   @ValidateIf((_object, value) => value !== undefined) @IsIn([1]) schemaVersion?: number;
   @IsInt() @Min(0) revision!: number;
   @IsArray() nodes!: unknown[];

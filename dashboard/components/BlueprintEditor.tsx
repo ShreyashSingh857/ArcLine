@@ -34,7 +34,8 @@ function ModuleNode({ data, selected }: NodeProps<FlowNode>) {
 const nodeTypes = { module: ModuleNode };
 const PAGE_SIZE = 6;
 
-export function BlueprintEditor({ projectId, token, compact = false, onDirtyChange }: { projectId: string; token: string; compact?: boolean; onDirtyChange?: (dirty: boolean) => void }) {
+export function BlueprintEditor({ projectId, token, compact = false, onDirtyChange, onSaved, onValidate }: { onSaved: (doc: Blueprint) => void; onValidate: () => void; projectId: string; token: string; compact?: boolean; onDirtyChange?: (dirty: boolean) => void }) {
+  const [name, setName] = useState('Main blueprint');
   const [nodes, setNodes] = useState<FlowNode[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [catalog, setCatalog] = useState<CatalogModule[]>([]);
@@ -88,13 +89,15 @@ export function BlueprintEditor({ projectId, token, compact = false, onDirtyChan
     setLoading(true);
     try {
       const doc = await request<Blueprint>('/projects/' + projectId + '/blueprint', { token });
+      setName(doc.name ?? 'Main blueprint');
+      onSaved(doc);
       setNodes(doc.nodes.map(n => ({ id: n.id, type: 'module', position: n.position,
         data: { label: n.moduleVersionId, moduleVersionId: n.moduleVersionId, config: n.config, category: 'Other' } })));
       setEdges(doc.edges); setRevision(doc.revision); setSelected(null); setEdgeId(null);
       setDirty(false); setConflict(false); setMessage('');
     } catch (e) { setMessage((e as Error).message); }
     finally { setLoading(false); }
-  }, [projectId, token]);
+  }, [projectId, token, onSaved]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     if (compact) { setInspectorOpen(false); setLibraryOpen(false); }
@@ -170,7 +173,7 @@ export function BlueprintEditor({ projectId, token, compact = false, onDirtyChan
     } catch (e) { setMessage((e as Error).message); }
   }
   async function save() {
-    const doc: Blueprint = { revision, nodes: nodes.map(n => ({ id: n.id, position: n.position,
+    const doc: Blueprint = { name: name.trim(), revision, nodes: nodes.map(n => ({ id: n.id, position: n.position,
       moduleVersionId: n.data.moduleVersionId, config: n.data.config })),
       edges: edges.map(e => ({ id: e.id, source: e.source, target: e.target })) };
     const errors = validateBlueprint(doc.nodes, doc.edges);
@@ -178,6 +181,7 @@ export function BlueprintEditor({ projectId, token, compact = false, onDirtyChan
     setSaving(true); setMessage('');
     try {
       const saved = await request<Blueprint>('/projects/' + projectId + '/blueprint', { method: 'PUT', token, body: doc });
+      onSaved(saved); setName(saved.name ?? doc.name!);
       setRevision(saved.revision); setDirty(false); setConflict(false); setMessage('Blueprint saved.');
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) { setConflict(true); setMessage('Blueprint changed elsewhere. Reload to discard local changes.'); }
@@ -229,9 +233,16 @@ export function BlueprintEditor({ projectId, token, compact = false, onDirtyChan
         <div className={styles.canvasBar}>
           <div className={styles.toolGroup}>
             <button className={'secondary ' + styles.toggle} onClick={() => openLibrary()}><WorkspaceIcon name="plus" /> Modules</button>
+            <input aria-label="Canvas blueprint name" maxLength={100} disabled={loading || saving} value={name}
+              onChange={e => { setName(e.target.value); setDirty(true); }} />
             <span className={styles.status}><i /> {dirty ? 'Unsaved' : 'Saved'} · r{revision}</span>
             <button className="secondary" disabled={saving} onClick={() => { if (!dirty || confirm('Discard unsaved blueprint changes?')) void load(); }}>Reload</button>
-            <button onClick={() => void save()} disabled={!dirty || saving || conflict}><WorkspaceIcon name="save" size={15} /> {saving ? 'Saving…' : 'Save'}</button>
+            <button onClick={() => void save()} disabled={!dirty || !name.trim() || loading || saving || conflict}><WorkspaceIcon name="save" size={15} /> {saving ? 'Saving…' : 'Save'}</button>
+            <button className="secondary" disabled={dirty || !revision || saving || loading}
+              title="Save your blueprint before validating" onClick={async () => {
+                if (fullscreen || fallbackFullscreen) await toggleFullscreen();
+                onValidate();
+              }}>Validate</button>
           </div>
           <div className={styles.toolGroup}>
             <button className={'secondary ' + styles.toggle} onClick={() => setInspectorOpen(!inspectorOpen)}><WorkspaceIcon name="settings" /> Inspector</button>

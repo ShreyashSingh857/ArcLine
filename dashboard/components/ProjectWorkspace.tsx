@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import type { Project } from '../lib/api';
+import type { Blueprint, Project } from '../lib/api';
 import { BlueprintEditor } from './BlueprintEditor';
 import { DataDesigner } from './DataDesigner';
 import { CompositionLab } from './CompositionLab';
@@ -10,6 +10,8 @@ import styles from './ProjectWorkspace.module.css';
 
 type View = 'blueprint' | 'data' | 'lab';
 export function ProjectWorkspace({ project, token, onBack }: { project: Project; token: string; onBack: () => void }) {
+  const [canvas, setCanvas] = useState<Blueprint>();
+  const [focusCanvas, setFocusCanvas] = useState(0);
   const [view, setView] = useState<View>('blueprint');
   const [split, setSplit] = useState(false);
   const [ratio, setRatio] = useState(57);
@@ -32,7 +34,7 @@ export function ProjectWorkspace({ project, token, onBack }: { project: Project;
       <div className={styles.project}><strong>{project.name}</strong></div>
       <div className={styles.tabs} role="tablist" aria-label="Workspace views">
         {(['blueprint', 'data', 'lab'] as const).map(tab => <button key={tab} role="tab"
-          aria-selected={split || view === tab} className={split || view === tab ? styles.active : ''}
+          aria-selected={split ? tab !== 'lab' : view === tab} className={(split ? tab !== 'lab' : view === tab) ? styles.active : ''}
           draggable={tab !== 'lab'} onDragStart={e => { e.dataTransfer.setData('text/plain', tab); e.dataTransfer.effectAllowed = 'move'; }}
           onClick={() => select(tab)}>
           <WorkspaceIcon name={tab === 'blueprint' ? 'layers' : tab === 'lab' ? 'grid' : 'database'} /> {tab === 'blueprint' ? 'Blueprint' : tab === 'lab' ? 'Composition Lab' : 'Data designer'}
@@ -44,7 +46,7 @@ export function ProjectWorkspace({ project, token, onBack }: { project: Project;
         </button>
       </div>
     </div>
-    <div className={styles.area} hidden={view !== 'lab' || split}><CompositionLab projectId={project.id} token={token} onDirtyChange={setLabDirty} /></div>
+    <div className={styles.area} hidden={view !== 'lab' || split}><CompositionLab canvas={canvas} focusCanvas={focusCanvas} canvasDirty={blueprintDirty} projectId={project.id} token={token} onDirtyChange={setLabDirty} /></div>
     <div hidden={view === 'lab' && !split} ref={area} className={styles.area} onDragOver={e => {
       if (e.dataTransfer.types.includes('text/plain')) { e.preventDefault(); setDragOver(true); }
     }} onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node)) setDragOver(false); }}
@@ -55,7 +57,7 @@ export function ProjectWorkspace({ project, token, onBack }: { project: Project;
       }}>
       <div className={styles.panes} style={split ? { gridTemplateColumns: `minmax(0, ${ratio}fr) 8px minmax(0, ${100 - ratio}fr)` } : undefined}>
         <div className={styles.pane} hidden={!split && view !== 'blueprint'}>
-          <BlueprintEditor projectId={project.id} token={token} compact={split} onDirtyChange={setBlueprintDirty} />
+          <BlueprintEditor onSaved={setCanvas} onValidate={() => { setFocusCanvas(n => n + 1); select('lab'); }} projectId={project.id} token={token} compact={split} onDirtyChange={setBlueprintDirty} />
         </div>
         {split && <div className={styles.resizer} role="separator" aria-label="Resize workspace panes" aria-orientation="vertical"
           aria-valuenow={Math.round(ratio)} aria-valuemin={30} aria-valuemax={70} tabIndex={0}

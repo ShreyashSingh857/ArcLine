@@ -78,6 +78,8 @@ export function parseComposition(value: unknown): CompositionDocument {
   const o = object(value, 'document', ['schemaVersion', 'revision', 'contracts', 'drivers', 'modules', 'blueprints']);
   if (o.schemaVersion !== 1 || !Number.isSafeInteger(o.revision) || (o.revision as number) < 0 || (o.revision as number) >= 2147483647) fail('version or revision');
   list(o.contracts, 'contracts', 100, contract); list(o.drivers, 'drivers', 200, driver);
-  list(o.modules, 'modules', 200, moduleDefinition); list(o.blueprints, 'blueprints', 30, blueprint);
+  list(o.modules, 'modules', 200, moduleDefinition); // Reserve space for the editor canvas alongside the existing 30 lab drafts.
+  list(o.blueprints, 'blueprints', 31, blueprint);
+  if ((o.blueprints as RecordValue[]).filter(b => b.id !== 'arcline.saved-canvas').length > 30) fail('blueprints');
   return o as unknown as CompositionDocument;
 }
