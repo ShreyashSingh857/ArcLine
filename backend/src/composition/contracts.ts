@@ -4,7 +4,8 @@ const identifier = /^[a-zA-Z][a-zA-Z0-9_.-]{0,99}$/;
 const version = /^\d+\.\d+\.\d+$/;
 const featureTypes: FeatureType[] = ['string', 'number', 'boolean', 'strings'];
 function matches(value: FeatureValue, type: FeatureType): boolean {
-  if (type === 'strings') return Array.isArray(value) && value.every(v => typeof v === 'string') && new Set(value).size === value.length;
+  if (type === 'strings') return Array.isArray(value) && value.every(v => typeof v === 'string' && v.trim().length > 0) && new Set(value).size === value.length;
+  if (type === 'string') return typeof value === 'string' && value.trim().length > 0;
   if (type === 'number') return typeof value === 'number' && Number.isFinite(value);
   return typeof value === type;
 }
@@ -45,6 +46,13 @@ export function validateContractDefinitions(doc: CompositionDocument): Compositi
     if (!version.test(m.version) || !m.name.trim() || !identifier.test(m.type) || !identifier.test(m.runtime) ||
       (m.dataAccess !== undefined && !identifier.test(m.dataAccess))) result.push(error('MODULE_METADATA', 'Invalid metadata for module ' + m.id + '.'));
     const ports = new Set<string>();
+    for (const port of m.provides) {
+      const contract = doc.contracts.find(c => c.id === port.contractId);
+      if (contract) for (const key of Object.keys(contract.features)) {
+        if (!Object.hasOwn(port.features, key))
+          result.push(error('FEATURE_MISSING', 'Provider must declare feature ' + key + '.', { nodeId: m.id, portId: port.id }));
+      }
+    }
     for (const port of [...m.provides, ...m.requires]) {
       const extra = { nodeId: m.id, portId: port.id };
       if (ports.has(port.id)) result.push(error('PORT_DUPLICATE', 'Duplicate port ID ' + port.id + '.', extra));

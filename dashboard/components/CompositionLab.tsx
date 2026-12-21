@@ -9,6 +9,28 @@ import { MetadataFields } from './MetadataFields';
 type Section = 'contracts' | 'drivers' | 'modules' | 'blueprints';
 type Item = Contract | Driver | AbstractModule | LabBlueprint;
 const labels: Record<Section, string> = { contracts: 'Contracts', drivers: 'Drivers', modules: 'Abstract modules', blueprints: 'Blueprints' };
+const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === 'string');
+function portShape(v: unknown): boolean {
+  return record(v) && ['id', 'contractId', 'version', 'binding'].every(k => typeof v[k] === 'string') &&
+    record(v.features) && Object.values(v.features).every(x => typeof x === 'string' || typeof x === 'boolean' ||
+      (typeof x === 'number' && Number.isFinite(x)) || strings(x));
+}
+function itemShape(v: Record<string, unknown>, section: Section): boolean {
+  if (typeof v.name !== 'string') return false;
+  if (section === 'contracts') return typeof v.version === 'string' && strings(v.bindings) && record(v.features) &&
+    Object.values(v.features).every(t => ['string', 'number', 'boolean', 'strings'].includes(t as string)) && typeof v.requiresDriver === 'boolean';
+  if (section === 'drivers') return ['contractId', 'version', 'binding', 'runtime'].every(k => typeof v[k] === 'string') &&
+    (v.dataAccess === undefined || typeof v.dataAccess === 'string');
+  if (section === 'modules') return ['type', 'version', 'runtime'].every(k => typeof v[k] === 'string') &&
+    (v.dataAccess === undefined || typeof v.dataAccess === 'string') && Array.isArray(v.provides) && v.provides.every(portShape) &&
+    Array.isArray(v.requires) && v.requires.every(portShape);
+  return Array.isArray(v.nodes) && v.nodes.every(n => record(n) && typeof n.id === 'string' && typeof n.moduleId === 'string' &&
+    record(n.position) && typeof n.position.x === 'number' && typeof n.position.y === 'number') &&
+    Array.isArray(v.edges) && v.edges.every(e => record(e) &&
+      ['id', 'source', 'sourcePort', 'target', 'targetPort'].every(k => typeof e[k] === 'string') &&
+      (e.driverId === undefined || typeof e.driverId === 'string'));
+}
 function template(section: Section, doc: LabDocument): Item {
   const id = uid(), contract = doc.contracts[0];
   if (section === 'contracts') return { id, name: 'New contract', version: '1.0.0', bindings: ['example'], features: {}, requiresDriver: false };
@@ -26,12 +48,7 @@ function JsonEditor({ item, section, onApply }: { item: Item; section: Section; 
       try {
         const value = JSON.parse(text);
         if (!value || typeof value !== 'object' || Array.isArray(value) || value.id !== item.id || typeof value.name !== 'string') throw new Error('Keep the original id and provide a name.');
-        const isList = (v: unknown) => Array.isArray(v);
-        const valid = section === 'contracts' ? isList(value.bindings) && value.features && typeof value.requiresDriver === 'boolean'
-          : section === 'drivers' ? ['contractId', 'version', 'binding', 'runtime'].every(k => typeof value[k] === 'string')
-          : section === 'modules' ? typeof value.type === 'string' && typeof value.runtime === 'string' && isList(value.provides) && isList(value.requires)
-          : isList(value.nodes) && isList(value.edges);
-        if (!valid) throw new Error('Required metadata fields are missing.');
+        if (!itemShape(value, section)) throw new Error('Required metadata fields are missing or invalid.');
         onApply(value); setError('');
       } catch (e) { setError((e as Error).message); }
     }}>Apply metadata</button>
@@ -92,7 +109,7 @@ export function CompositionLab({ projectId, token, onDirtyChange }: { projectId:
   function addEdge() {
     if (!blueprint || !source || !target || source === target || !sourcePort || !targetPort) return;
     updateBlueprint({ ...blueprint, edges: [...blueprint.edges, { id: uid(), source, target, sourcePort, targetPort, ...(driver ? { driverId: driver } : {}) }] });
-    setSourcePort(''); setTargetPort('');
+    setSourcePort(''); setTargetPort(''); setDriver('');
   }
   return <section className={styles.lab}>
     <header className={styles.header}><div><h1>Composition Lab</h1><p>Design and validate abstract integrations without executing code.</p></div>
@@ -113,15 +130,15 @@ export function CompositionLab({ projectId, token, onDirtyChange }: { projectId:
             const positions = applyNodeChanges(changes.filter(c => c.type === 'position'), nodes);
             if (changes.some(c => c.type === 'position' && c.position)) updateBlueprint({ ...blueprint, nodes: blueprint.nodes.map(n => ({ ...n, position: positions.find(p => p.id === n.id)?.position ?? n.position })) });
           }}><Background /><Controls /></ReactFlow></div>
-        <div className={styles.form}><label>Module<select value={moduleChoice} onChange={e => setModuleChoice(e.target.value)}><option value="">Choose module</option>{doc.modules.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+        <div className={styles.form}><label>Module<select aria-label="Module" value={moduleChoice} onChange={e => setModuleChoice(e.target.value)}><option value="">Choose module</option>{doc.modules.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
           <button disabled={!moduleChoice} onClick={addNode}>Add node</button></div>
         <h3>Connections</h3>
         <div className={styles.form}>
-          <label>Provider node<select value={source} onChange={e => { setSource(e.target.value); setSourcePort(''); }}><option value="">Choose node</option>{blueprint.nodes.map(n => <option key={n.id} value={n.id}>{moduleFor(n.id)?.name} · {n.id.slice(0, 5)}</option>)}</select></label>
-          <label>Provided port<select value={sourcePort} onChange={e => setSourcePort(e.target.value)}><option value="">Choose port</option>{moduleFor(source)?.provides.map(p => <option key={p.id} value={p.id}>{p.id} · {p.contractId}</option>)}</select></label>
-          <label>Consumer node<select value={target} onChange={e => { setTarget(e.target.value); setTargetPort(''); }}><option value="">Choose node</option>{blueprint.nodes.map(n => <option key={n.id} value={n.id}>{moduleFor(n.id)?.name} · {n.id.slice(0, 5)}</option>)}</select></label>
-          <label>Required port<select value={targetPort} onChange={e => setTargetPort(e.target.value)}><option value="">Choose port</option>{moduleFor(target)?.requires.map(p => <option key={p.id} value={p.id}>{p.id} · {p.contractId}</option>)}</select></label>
-          <label>Driver<select value={driver} onChange={e => setDriver(e.target.value)}><option value="">Automatic</option>{doc.drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+          <label>Provider node<select aria-label="Provider node" value={source} onChange={e => { setSource(e.target.value); setSourcePort(''); }}><option value="">Choose node</option>{blueprint.nodes.map(n => <option key={n.id} value={n.id}>{moduleFor(n.id)?.name} · {n.id.slice(0, 5)}</option>)}</select></label>
+          <label>Provided port<select aria-label="Provided port" value={sourcePort} onChange={e => setSourcePort(e.target.value)}><option value="">Choose port</option>{moduleFor(source)?.provides.map(p => <option key={p.id} value={p.id}>{p.id} · {p.contractId}</option>)}</select></label>
+          <label>Consumer node<select aria-label="Consumer node" value={target} onChange={e => { setTarget(e.target.value); setTargetPort(''); }}><option value="">Choose node</option>{blueprint.nodes.map(n => <option key={n.id} value={n.id}>{moduleFor(n.id)?.name} · {n.id.slice(0, 5)}</option>)}</select></label>
+          <label>Required port<select aria-label="Required port" value={targetPort} onChange={e => setTargetPort(e.target.value)}><option value="">Choose port</option>{moduleFor(target)?.requires.map(p => <option key={p.id} value={p.id}>{p.id} · {p.contractId}</option>)}</select></label>
+          <label>Driver<select aria-label="Driver" value={driver} onChange={e => setDriver(e.target.value)}><option value="">Automatic</option>{doc.drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
           <button disabled={!sourcePort || !targetPort || source === target} onClick={addEdge}>Connect</button>
         </div>
         {blueprint.edges.map(e => <div className={styles.row} key={e.id}><span>{moduleFor(e.source)?.name} / {e.sourcePort} → {moduleFor(e.target)?.name} / {e.targetPort}</span>

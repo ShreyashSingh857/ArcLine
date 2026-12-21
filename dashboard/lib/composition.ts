@@ -11,7 +11,7 @@ export type LabBlueprint = { id: string; name: string; nodes: LabNode[]; edges: 
 export type LabDocument = { schemaVersion: 1; revision: number; contracts: Contract[]; drivers: Driver[]; modules: AbstractModule[]; blueprints: LabBlueprint[] };
 export type Diagnostic = { code: string; message: string; severity: 'error' | 'warning'; nodeId?: string; edgeId?: string; portId?: string };
 export type Resolution = { edgeId: string; status: 'direct' | 'driver' | 'rejected'; driverId?: string; diagnostics: Diagnostic[] };
-export type LabValidation = { valid: boolean; diagnostics: Diagnostic[]; connections: Resolution[]; plan?: { schemaVersion: 1; stage: 'metadata-preview'; blueprintId: string; nodeOrder: string[]; connections: { edgeId: string; status: 'direct' | 'driver'; driverId?: string }[] } };
+export type LabValidation = { valid: boolean; diagnostics: Diagnostic[]; connections: Resolution[]; plan?: { schemaVersion: 1; stage: 'metadata-preview'; blueprintId: string; digest: string; nodeOrder: string[]; connections: { edgeId: string; status: 'direct' | 'driver'; driverId?: string }[]; snapshot: LabDocument } };
 export const loadLab = (id: string, token: string) => request<LabDocument>('/projects/' + id + '/composition', { token });
 export const saveLab = (id: string, token: string, document: LabDocument) => request<LabDocument>('/projects/' + id + '/composition', { token, method: 'PUT', body: document });
 export const validateLab = (id: string, token: string, blueprintId: string, document: LabDocument) => request<LabValidation>('/projects/' + id + '/composition/validate', { token, method: 'POST', body: { blueprintId, document } });

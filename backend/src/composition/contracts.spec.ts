@@ -28,4 +28,9 @@ test('rejects duplicate identifiers and invalid feature definitions', () => {
   expect(validateContractDefinitions({ ...doc, modules: [{ ...doc.modules[0], provides: [
     { ...provider, features: { tls: 'yes', unknown: true } },
   ] }] }).map(d => d.code)).toContain('FEATURE_TYPE');
+  expect(validateContractDefinitions({ ...doc, modules: [{ ...doc.modules[0], provides: [
+    { ...provider, features: { tls: true } },
+  ] }] }).map(d => d.code)).toContain('FEATURE_MISSING');
+  expect(validatePortCompatibility(provider, { ...consumer, features: { dialect: '' } }, [contract], 'edge')
+    .map(d => d.code)).toContain('FEATURE_TYPE');
 });

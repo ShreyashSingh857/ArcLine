@@ -43,6 +43,8 @@ model Project {
   blueprint   Json     @default("{\"nodes\":[],\"edges\":[]}")
   dataModel   Json     @default("{\"schemaVersion\":1,\"entities\":[],\"relationships\":[]}")
   dataModelRevision Int @default(0)
+  composition Json @default("{\"schemaVersion\":1,\"contracts\":[],\"drivers\":[],\"modules\":[],\"blueprints\":[]}")
+  compositionRevision Int @default(0)
   updatedAt   DateTime @updatedAt
   createdAt   DateTime @default(now())
   builds      Build[]

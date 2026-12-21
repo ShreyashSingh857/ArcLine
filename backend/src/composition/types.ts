@@ -91,4 +91,15 @@ export interface CompositionValidation {
   valid: boolean;
   diagnostics: CompositionDiagnostic[];
   connections: DriverResolution[];
+  plan?: MetadataBuildPlan;
+}
+
+export interface MetadataBuildPlan {
+  schemaVersion: 1;
+  stage: 'metadata-preview';
+  blueprintId: string;
+  digest: string;
+  nodeOrder: string[];
+  connections: { edgeId: string; status: 'direct' | 'driver'; driverId?: string }[];
+  snapshot: CompositionDocument;
 }
