@@ -116,7 +116,9 @@ const contracts = [
   {id:'commerce.payments',name:'Commerce payments',version:'1.0.0',bindings:['in-process'],features:{},requiresDriver:false},
 ];
 const modules = names.map(name => { const {schemaVersion,entrypoint,...metadata} = published[name].manifest; return metadata; });
-const nodes = names.map((name,i) => ({id:name,moduleId:published[name].manifest.id,position:{x:i*240,y:0}}));
+const positions = { database:{x:0,y:0}, payments:{x:0,y:240}, catalog:{x:320,y:-80},
+  orders:{x:320,y:180}, storefront:{x:640,y:40} };
+const nodes = names.map(name => ({id:name,moduleId:published[name].manifest.id,position:positions[name]}));
 const edges = [
   {id:'db-catalog',source:'database',sourcePort:'database',target:'catalog',targetPort:'database'},
   {id:'db-orders',source:'database',sourcePort:'database',target:'orders',targetPort:'database'},
@@ -124,15 +126,24 @@ const edges = [
   {id:'catalog-web',source:'catalog',sourcePort:'catalog',target:'storefront',targetPort:'catalog'},
   {id:'orders-web',source:'orders',sourcePort:'orders',target:'storefront',targetPort:'orders'},
 ];
+// Save the same topology in the main Blueprint editor. The Lab reuses the
+// stable node and edge IDs to associate each canvas node with its Hub metadata.
+const canvas = await request(api, project + '/blueprint', { token });
+await request(api, project + '/blueprint', { token, method:'PUT', json:{
+  schemaVersion:1, revision:canvas.revision, name:'Commerce storefront',
+  nodes:nodes.map(n => ({id:n.id, moduleVersionId:published[n.id].versionId, position:n.position, config:{}})),
+  edges:edges.map(({id,source,target}) => ({id,source,target})),
+} });
 const current = await request(api, project + '/composition', { token });
-const doc = await request(api, project + '/composition', { token, method:'PUT', json:{schemaVersion:1,revision:current.revision,contracts,drivers:[],modules,blueprints:[{id:'commerce',name:'Commerce',nodes,edges}]} });
-const preview = await request(api, project + '/composition/validate', { token, method:'POST', json:{blueprintId:'commerce',document:doc} });
+const blueprintId = 'arcline.saved-canvas';
+const doc = await request(api, project + '/composition', { token, method:'PUT', json:{schemaVersion:1,revision:current.revision,contracts,drivers:[],modules,blueprints:[{id:blueprintId,name:'Commerce storefront',nodes,edges}]} });
+const preview = await request(api, project + '/composition/validate', { token, method:'POST', json:{blueprintId,document:doc} });
 assert(preview.diagnostics.some(d => d.code === 'FEATURE_MISMATCH' && d.edgeId === 'catalog-web'));
 const selections = Object.fromEntries(names.map(name => [name,{moduleId:published[name].id,versionId:published[name].versionId}]));
 receipt = { ...receipt, modules:Object.fromEntries(names.map(n => [n,published[n].id])) };
 await save(receiptPath, receipt);
 build = await request(api, project + '/module-builds', { token, method:'POST', json:{
-  blueprintId:'commerce', selections, adapterEdges:['catalog-web'],
+  blueprintId, selections, adapterEdges:['catalog-web'],
   ai:{baseUrl:process.env.AI_BASE_URL || 'http://127.0.0.1:8083/v1',model:process.env.AI_MODEL || 'gemma-4-E4B-it-Q4_K_M.gguf',apiKey:process.env.AI_API_KEY || 'local'},
 } });
 }

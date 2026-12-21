@@ -1,6 +1,18 @@
-export type CatalogModule = { id: string; name: string; versionId: string; version: string; description?: string; isDemo?: boolean };
+export type CatalogModule = { id: string; name: string; versionId: string; version: string; description?: string; isDemo?: boolean; manifest?: { id: string } | null };
 export const categories = ['Database', 'Backend', 'Interface', 'Security', 'Integration', 'Infrastructure', 'Other'] as const;
 export type Category = typeof categories[number];
+export function latestCatalog(items: CatalogModule[]): CatalogModule[] {
+  const latest = new Map<string, CatalogModule>();
+  const compare = (a: string, b: string) => {
+    const x = a.split('.').map(Number), y = b.split('.').map(Number);
+    return (x[0] - y[0]) || (x[1] - y[1]) || (x[2] - y[2]);
+  };
+  for (const item of items) {
+    const key = item.manifest?.id ?? item.id, previous = latest.get(key);
+    if (!previous || compare(item.version, previous.version) > 0) latest.set(key, item);
+  }
+  return [...latest.values()];
+}
 export function moduleCategory(item: Pick<CatalogModule, 'id' | 'name'>): Category {
   const text = (item.id + ' ' + item.name).toLowerCase();
   if (/postgres|mysql|mongo|redis|database|storage|demo-db-/.test(text)) return 'Database';

@@ -4,6 +4,7 @@
 
 The example uses five independently uploaded Node modules. Each ZIP contains a root
 `arc-module.json` and a `src/index.mjs` entrypoint exporting `createModule`.
+The local source directories are under `.local-modules/ecommerce-v2/`.
 
 | Module | Responsibility | Required ports |
 | --- | --- | --- |
@@ -27,7 +28,11 @@ method and converts its result. The generated adapter belongs to the build.
 6. The worker generates the schema, adapter and application files. Isolated Docker checks
    verify syntax, adapter exports and optional consumer contract checks.
 7. Failed checks can trigger up to four AI repairs, for at most five build attempts.
-8. Download the build files and start the generated Compose application.
+8. Download the build files as JSON and write them to their listed paths, or use
+   the seed script to export them automatically. Start the generated Compose application.
+
+The example is saved as **Commerce pipeline** with the **Commerce storefront**
+Blueprint. Open its Composition Lab to inspect the mapped ports and build controls.
 
 Modules export `createModule({ config, dependencies, http })` and return
 `{ ports, close? }`. Required ports are provided under their declared IDs.
@@ -59,7 +64,8 @@ node scripts/seed-commerce-pipeline.mjs
 
 The seed script creates a local test account and project, uploads the modules
 through the authenticated Hub API and saves the model and composition through
-the platform API. It exports the completed build under
+the platform API. Re-running it replaces the example canvas and composition.
+It exports the completed build under
 `.local-modules/ecommerce-v2/builds/<build-id>`. The local receipt contains
 the project and build IDs. Set `ARCLINE_RESUME_BUILD` to resume exporting
 an existing build for that project.

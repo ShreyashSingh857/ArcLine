@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterCatalog, moduleCategory } from '../lib/catalog.ts';
+import { filterCatalog, latestCatalog, moduleCategory } from '../lib/catalog.ts';
 
 const modules = [
   { id: 'demo-db-mysql', name: 'MySQL database', version: '1', versionId: 'db' },
@@ -14,4 +14,11 @@ test('classifies catalog metadata and filters by category and search', () => {
   assert.deepEqual(filterCatalog(modules, 'mysql', 'Database'), [modules[0]]);
   assert.deepEqual(filterCatalog(modules, 'mysql', 'Backend'), []);
   assert.deepEqual(filterCatalog(modules, 'GRAPHQL', ''), [modules[1]]);
+});
+
+test('keeps the newest version per manifest while preserving unrelated modules', () => {
+  const older = {id:'a',name:'Catalog',version:'1.0.9',versionId:'a1',manifest:{id:'catalog'}};
+  const newer = {id:'b',name:'Catalog',version:'1.0.10',versionId:'b1',manifest:{id:'catalog'}};
+  const other = {id:'c',name:'Orders',version:'1.0.0',versionId:'c1',manifest:{id:'orders'}};
+  assert.deepEqual(latestCatalog([older, newer, other]), [newer, other]);
 });

@@ -7,7 +7,7 @@ import { ReactFlow, Background, BackgroundVariant, Controls, MiniMap, Handle, Po
   type EdgeChange, type ReactFlowInstance, type NodeProps } from '@xyflow/react';
 import { request, ApiError, type Blueprint } from '../lib/api';
 import { findOpenPosition, validateBlueprint } from '../lib/blueprint';
-import { categories, fetchCatalog, filterCatalog, moduleCategory, type CatalogModule } from '../lib/catalog';
+import { categories, fetchCatalog, filterCatalog, latestCatalog, moduleCategory, type CatalogModule } from '../lib/catalog';
 import { WorkspaceIcon } from './WorkspaceIcon';
 import { ModuleConfiguration } from './ModuleConfiguration';
 import styles from './BlueprintEditor.module.css';
@@ -49,6 +49,7 @@ export function BlueprintEditor({ projectId, token, compact = false, onDirtyChan
   const [edgeId, setEdgeId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
+  const [olderVersions, setOlderVersions] = useState(false);
   const [page, setPage] = useState(0);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
@@ -122,7 +123,7 @@ export function BlueprintEditor({ projectId, token, compact = false, onDirtyChan
     return () => { window.removeEventListener('click', close); window.removeEventListener('keydown', close); };
   }, [menu]);
 
-  const filtered = useMemo(() => filterCatalog(catalog, query, category), [catalog, query, category]);
+  const filtered = useMemo(() => filterCatalog(olderVersions ? catalog : latestCatalog(catalog), query, category), [catalog, query, category, olderVersions]);
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, pages - 1);
   const selectedNode = nodes.find(n => n.id === selected);
@@ -209,6 +210,8 @@ export function BlueprintEditor({ projectId, token, compact = false, onDirtyChan
           <select aria-label="Module category" value={category} onChange={e => { setCategory(e.target.value); setPage(0); }}>
             <option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}
           </select>
+            <label style={{ fontSize: 12, display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 6 }}><input type="checkbox" style={{ width: 'auto' }} checked={olderVersions}
+              onChange={e => { setOlderVersions(e.target.checked); setPage(0); }} /> Show older versions</label>
         </div>
         <div className={styles.libraryList}>
           {filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE).map(item => <button className={styles.libraryItem} key={item.versionId}
