@@ -32,3 +32,11 @@ describe('data model v1', () => {
     expect(() => validateDataModel({ schemaVersion: 1, entities: Array(101).fill({}), relationships: [] })).toThrow(BadRequestException);
   });
 });
+
+it('round trips enum values and rejects malformed lists', () => {
+  const input = (values: unknown) => ({ schemaVersion: 1, relationships: [],
+    entities: [entity('Product', [{ ...field('category', 'enum', false), values } as ReturnType<typeof field>])] });
+  expect(validateDataModel(input(['BOOKS', 'ART'])).entities[0].fields[0].values).toEqual(['BOOKS', 'ART']);
+  for (const values of [undefined, [], [''], ['A', 'a'], [1], ['123'], ['X'.repeat(64)]])
+    expect(() => validateDataModel(input(values))).toThrow(BadRequestException);
+});

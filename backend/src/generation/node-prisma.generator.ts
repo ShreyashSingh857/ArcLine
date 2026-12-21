@@ -1,4 +1,5 @@
-import type { DataModelDefinition } from '../projects/data-model';
+import { createHash } from 'node:crypto';
+import { validChoices, type DataModelDefinition } from '../projects/data-model';
 
 export interface GeneratedFile {
   path: string;
@@ -9,13 +10,14 @@ const words = (s: string) => s.replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').replace
 const pascal = (s: string) => words(s).map(w => w[0].toUpperCase() + w.slice(1)).join('');
 const camel = (s: string) => { const p = pascal(s); return p[0].toLowerCase() + p.slice(1); };
 const snake = (s: string) => words(s).join('_');
-const types = { string: 'String', integer: 'Int', decimal: 'Decimal', boolean: 'Boolean', datetime: 'DateTime', uuid: 'String' } as const;
+const types = { string: 'String', integer: 'Int', decimal: 'Decimal', boolean: 'Boolean', datetime: 'DateTime', uuid: 'String', enum: 'Enum' } as const;
 const q = (s: string) => JSON.stringify(s);
 
 /** Pure generation only. No filesystem, database or process execution. */
 export function generateNodePrisma(model: DataModelDefinition): GeneratedFile[] {
   if (model.schemaVersion !== 1) throw new Error('Unsupported data model version');
   if (!model.entities.length) throw new Error('At least one entity is required');
+  const enums = new Map<string, string[]>();
   const seen = new Set<string>();
   const entities = model.entities.map(entity => {
     if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(entity.name)) throw new Error('Unsafe entity name');
@@ -29,7 +31,14 @@ export function generateNodePrisma(model: DataModelDefinition): GeneratedFile[] 
       const key = camel(field.name);
       if (fieldNames.has(key) || /^arc(Relation|Back)/.test(key)) throw new Error('Duplicate or reserved field');
       fieldNames.add(key);
-      return { ...field, key, column: snake(field.name) };
+      let prismaType: string = types[field.type];
+      if (field.type === 'enum') {
+        if (!validChoices(field.values)) throw new Error('Invalid enum choices');
+        const suffix = createHash('sha256').update(JSON.stringify([entity.id, field.id])).digest('hex').slice(0, 20);
+        prismaType = 'ArcEnum_' + suffix;
+        enums.set(prismaType, field.values);
+      }
+      return { ...field, prismaType, key, column: snake(field.name) };
     });
     return { ...entity, name, delegate, table: snake(entity.name), fields };
   });
@@ -38,17 +47,18 @@ export function generateNodePrisma(model: DataModelDefinition): GeneratedFile[] 
     const target = entities.find(e => e.id === r.targetEntityId);
     const from = source?.fields.find(f => f.id === r.sourceFieldId);
     const to = target?.fields.find(f => f.id === r.targetFieldId);
-    if (!source || !target || !from || !to || !to.unique || from.type !== to.type || (r.onDelete === 'setNull' && from.required)) throw new Error('Invalid relationship');
+    if (!source || !target || !from || !to || !to.unique || from.type === 'enum' || from.type !== to.type || (r.onDelete === 'setNull' && from.required)) throw new Error('Invalid relationship');
     return { ...r, source, target, from, to, index: i };
   });
   const schema = [
     'generator client {\n  provider = "prisma-client-js"\n}\n',
     'datasource db {\n  provider = "postgresql"\n}\n',
+    ...Array.from(enums, ([name, values]) => 'enum ' + name + ' {\n  ' + values.join('\n  ') + '\n}\n'),
     ...entities.map(e => {
       const lines = ['  arcId String @id @default(uuid()) @db.Uuid @map("_arcline_id")'];
       for (const f of e.fields) {
         const attrs = [f.unique ? '@unique' : '', f.type === 'uuid' ? '@db.Uuid' : '', f.type === 'decimal' ? '@db.Decimal(18, 6)' : '', '@map(' + q(f.column) + ')'].filter(Boolean);
-        lines.push('  ' + f.key + ' ' + types[f.type] + (f.required ? '' : '?') + ' ' + attrs.join(' '));
+        lines.push('  ' + f.key + ' ' + f.prismaType + (f.required ? '' : '?') + ' ' + attrs.join(' '));
       }
       for (const r of relations.filter(r => r.source.id === e.id)) {
         const action = r.onDelete === 'setNull' ? 'SetNull' : r.onDelete === 'cascade' ? 'Cascade' : 'Restrict';
@@ -63,7 +73,7 @@ export function generateNodePrisma(model: DataModelDefinition): GeneratedFile[] 
   ].join('\n');
   const metadata = entities.map(e => ({
     route: e.table, delegate: e.delegate, id: e.id, operations: e.operations, authEnabled: e.authEnabled, access: e.access,
-    fields: e.fields.map(f => ({ key: f.key, type: f.type, required: f.required })),
+    fields: e.fields.map(f => ({ key: f.key, type: f.type, values: f.values, required: f.required })),
   }));
   const controllers = metadata.map((e, i) => {
     const methods = [
@@ -84,7 +94,7 @@ import { jwtVerify } from 'jose';
 interface EntityMetadata {
   route: string; delegate: string; id: string; operations: string[]; authEnabled: boolean;
   access: Record<string, string>;
-  fields: { key: string; type: string; required: boolean }[];
+  fields: { key: string; type: string; values?: string[]; required: boolean }[];
 }
 const entities: EntityMetadata[] = ${JSON.stringify(metadata, null, 2)};
 
@@ -141,6 +151,7 @@ class CrudService {
       }
       if (value === null && !f.required) { data[f.key] = null; continue; }
       const valid = f.type === 'string' ? typeof value === 'string'
+        : f.type === 'enum' ? typeof value === 'string' && f.values?.includes(value)
         : f.type === 'integer' ? Number.isInteger(value) && Number(value) >= -2147483648 && Number(value) <= 2147483647
         : f.type === 'boolean' ? typeof value === 'boolean'
         : f.type === 'decimal' ? typeof value === 'number' && Number.isFinite(value)

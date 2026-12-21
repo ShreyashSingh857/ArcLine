@@ -54,3 +54,14 @@ The local build endpoint captures an immutable model snapshot and queues it
 for the local Docker worker. Build status and generated files are visible only
 to the project owner. The first migration is generated from an empty schema.
 Subsequent changes require migration review before use with existing data.
+
+## Enumerated fields
+
+Select enum in Fields and enter comma-separated choices such as BOOKS, ART.
+The field stores a values array of 1–100 identifiers, each starting with a
+letter and containing up to 63 ASCII letters, digits or underscores. Duplicate
+choices ignoring case are rejected. CRUD requests must use the exact spelling.
+Required rejects null and requires a value on creation. Optional allows null.
+Each field generates its own native PostgreSQL enum through Prisma. Enum
+fields cannot serve as relationship keys. Changes to deployed schemas still
+require migration review.

@@ -81,3 +81,27 @@
 .modal h2, .modal p { margin: 0; }
 .modal p { color: #b9c4d9; font-size: .9rem; }
 .modal .actions { justify-content: flex-end; }
+
+.designer .header { margin: 0; padding: 7px 14px; }
+.header .kicker, .titleRow .kicker { display: none; }
+.designer .header h1, .fieldset .titleRow h2 { font-size: 1rem; }
+.designer .contentBody { padding: 14px; }
+.designer .fieldset { gap: 12px; }
+.fieldset > label, .relationForm { width: min(100%, 390px); }
+.fieldList, .fieldHeading, .titleRow, .operation { width: min(100%, 920px); }
+.entityCards { grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); }
+.fieldRow .choices { grid-column: 1 / -1; gap: 3px; }
+.choices input { max-width: 520px; }
+.choices small { font-size: .74rem; }
+.fieldRow { padding: 7px 9px; align-items: center; }
+.fieldRow input, .fieldRow select { padding: 5px 7px; }
+.fieldRow button { padding: 4px 9px; }
+@container (min-width: 850px) {
+  .fieldRow > label:not(.check, .choices) { display: flex; align-items: center; white-space: nowrap; }
+  .sidebar { padding: 10px; }
+  .body { grid-template-columns: 190px minmax(0, 1fr); }
+}
+@container (max-width: 760px) {
+  .fieldRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fieldRow button { justify-self: start; }
+}

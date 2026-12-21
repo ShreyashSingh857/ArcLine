@@ -61,3 +61,15 @@ describe('Node Prisma generation', () => {
     expect(app).toContain('"authEnabled": false');
   });
 });
+
+it('generates a constrained category and checks CRUD input', () => {
+  const m = model();
+  const field = m.entities[0].fields[0];
+  Object.assign(field, { type: 'enum', values: ['BOOKS', 'ART'] });
+  const schema = file(m, 'prisma/schema.prisma');
+  expect(schema).toContain('  BOOKS\n  ART');
+  expect(schema).toContain('code ArcEnum_');
+  expect(file(m, 'src/app.module.ts')).toContain('f.values?.includes(value)');
+  field.values = ['INVALID VALUE'];
+  expect(() => generateNodePrisma(m)).toThrow('Invalid enum choices');
+});

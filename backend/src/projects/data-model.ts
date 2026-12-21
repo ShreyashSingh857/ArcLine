@@ -1,10 +1,10 @@
 import { BadRequestException, InternalServerErrorException } from '@nestjs/common';
 
 export const DATA_OPERATIONS = ['list', 'read', 'create', 'update', 'delete'] as const;
-export const DATA_FIELD_TYPES = ['string', 'integer', 'decimal', 'boolean', 'datetime', 'uuid'] as const;
+export const DATA_FIELD_TYPES = ['string', 'integer', 'decimal', 'boolean', 'datetime', 'uuid', 'enum'] as const;
 export type DataOperation = typeof DATA_OPERATIONS[number];
 export type DataFieldType = typeof DATA_FIELD_TYPES[number];
-export interface DataField { id: string; name: string; type: DataFieldType; required: boolean; unique: boolean }
+export interface DataField { id: string; name: string; type: DataFieldType; required: boolean; unique: boolean; values?: string[] }
 export type DataAccess = 'deny' | 'authenticated' | 'public';
 export interface DataEntity { id: string; name: string; fields: DataField[]; operations: DataOperation[]; authEnabled: boolean; access: Record<DataOperation, DataAccess> }
 export interface DataRelationship {
@@ -56,9 +56,11 @@ export function validateDataModel(value: unknown): DataModelDefinition {
   const entities = array(model.entities, 100).map(raw => {
     const e = obj(raw, ['id', 'name', 'fields', 'operations', 'authEnabled', 'access']);
     const fields = array(e.fields, 200).map(rawField => {
-      const f = obj(rawField, ['id', 'name', 'type', 'required', 'unique']);
+      const f = obj(rawField, ['id', 'name', 'type', 'required', 'unique', 'values']);
       if (!DATA_FIELD_TYPES.includes(f.type as DataFieldType)) return fail('Unsupported field type');
-      return { id: id(f.id), name: name(f.name), type: f.type as DataFieldType, required: bool(f.required), unique: bool(f.unique) };
+      if (f.type === 'enum' ? !validChoices(f.values) : f.values !== undefined)
+        return fail('Only enums accept values. Supply 1–100 distinct identifiers.');
+      return { ...(f.type === 'enum' ? { values: f.values as string[] } : {}), id: id(f.id), name: name(f.name), type: f.type as DataFieldType, required: bool(f.required), unique: bool(f.unique) };
     });
     uniqueNames(fields);
     if (fields.some(f => /^arc_(id|relation|back)(_|$)/.test(normalized(f.name)) ||
@@ -87,7 +89,7 @@ export function validateDataModel(value: unknown): DataModelDefinition {
     if (!['restrict', 'cascade', 'setNull'].includes(rel.onDelete)) return fail('Invalid delete rule');
     const source = entities.find(e => e.id === rel.sourceEntityId)?.fields.find(f => f.id === rel.sourceFieldId);
     const target = entities.find(e => e.id === rel.targetEntityId)?.fields.find(f => f.id === rel.targetFieldId);
-    if (!source || !target || !target.unique || source.type !== target.type || (rel.onDelete === 'setNull' && source.required)) {
+    if (!source || !target || !target.unique || source.type === 'enum' || source.type !== target.type || (rel.onDelete === 'setNull' && source.required)) {
       return fail('Invalid relationship fields or delete rule');
     }
     const sourceKey = JSON.stringify([rel.sourceEntityId, rel.sourceFieldId]);
@@ -101,4 +103,10 @@ export function validateDataModel(value: unknown): DataModelDefinition {
 export function readDataModel(value: unknown): DataModelDefinition {
   try { return validateDataModel(value); }
   catch { throw new InternalServerErrorException('Unsupported or invalid stored data model'); }
+}
+
+export function validChoices(values: unknown): values is string[] {
+  return Array.isArray(values) && values.length > 0 && values.length <= 100 &&
+    values.every(v => typeof v === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,62}$/.test(v)) &&
+    new Set(values.map(v => v.toLowerCase())).size === values.length;
 }

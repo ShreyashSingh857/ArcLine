@@ -84,7 +84,7 @@ export function DataDesigner({ projectId, token, onDirtyChange }: { projectId: s
     const find = (key: string) => model.entities.flatMap(entity => entity.fields.map(field => ({ entity, field })))
       .find(({ entity, field }) => JSON.stringify([entity.id, field.id]) === key);
     const from = find(source), to = find(target);
-    if (!from || !to || source === target || from.field.type !== to.field.type || !to.field.unique ||
+    if (!from || !to || source === target || from.field.type === 'enum' || from.field.type !== to.field.type || !to.field.unique ||
         (rule === 'setNull' && from.field.required) ||
         model.relationships.some(r => r.sourceEntityId === from.entity.id && r.sourceFieldId === from.field.id)) {
       setMessage('Choose different matching fields, a unique target, and a nullable source for setNull.'); return;
@@ -174,11 +174,18 @@ export function DataDesigner({ projectId, token, onDirtyChange }: { projectId: s
             <div className={styles.fieldList}>
               {entity.fields.map(field => <div className={styles.fieldRow} key={field.id}>
                 <label>Field name<input value={field.name} onChange={e => fieldEdit(entity.id, field.id, f => ({ ...f, name: e.target.value }))} /></label>
-                <label>Type<select value={field.type} onChange={e => fieldEdit(entity.id, field.id, f => ({ ...f, type: e.target.value as FieldType }))}>
+                <label>Type<select aria-label="Type" value={field.type} onChange={e => fieldEdit(entity.id, field.id, f => ({ ...f, type: e.target.value as FieldType,
+                  values: e.target.value === 'enum' ? [] : undefined }))}>
                   {fieldTypes.map(type => <option key={type}>{type}</option>)}</select></label>
                 {(['required', 'unique'] as const).map(key => <label className={styles.check} key={key}>
                   <input type="checkbox" checked={field[key]} onChange={e => fieldEdit(entity.id, field.id, f => ({ ...f, [key]: e.target.checked }))} />{key}</label>)}
                 <button className="secondary" aria-label={'Remove ' + field.name} onClick={() => edit(removeField(model, entity.id, field.id))}>×</button>
+                {field.type === 'enum' && <label className={styles.choices}>Allowed values · separate with commas
+                  <input placeholder="BOOKS, CLOTHING, ELECTRONICS" value={(field.values ?? []).join(',')}
+                    onChange={e => fieldEdit(entity.id, field.id, f => ({ ...f, values: e.target.value.split(',').map(v => v.trimStart()) }))}
+                    onBlur={() => fieldEdit(entity.id, field.id, f => ({ ...f, values: f.values?.map(v => v.trim()) }))} />
+                  <small>{field.required ? 'A listed value is required.' : 'A listed value or null is allowed.'} Values are case-sensitive.</small>
+                </label>}
               </div>)}
             </div>
             <button className="secondary" onClick={() => entityEdit(entity.id, e => {

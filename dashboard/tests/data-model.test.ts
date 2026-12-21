@@ -46,3 +46,16 @@ test('rejects identifiers that cannot be generated safely', () => {
   model.entities[1].name = 'A'.repeat(64);
   assert.ok(validateModel(model).some(error => error.includes('63')));
 });
+
+test('enum choices require distinct identifiers', () => {
+  const model = fixture();
+  model.relationships = [];
+  const field = model.entities[0].fields[0];
+  field.type = 'enum';
+  for (const values of [[], ['A', 'a'], [''], ['BAD VALUE']]) {
+    field.values = values;
+    assert.ok(validateModel(model).length);
+  }
+  field.values = ['BOOKS', 'ART'];
+  assert.deepEqual(validateModel(model), []);
+});
