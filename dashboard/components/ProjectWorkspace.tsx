@@ -4,10 +4,11 @@ import { useRef, useState } from 'react';
 import type { Project } from '../lib/api';
 import { BlueprintEditor } from './BlueprintEditor';
 import { DataDesigner } from './DataDesigner';
+import { CompositionLab } from './CompositionLab';
 import { WorkspaceIcon } from './WorkspaceIcon';
 import styles from './ProjectWorkspace.module.css';
 
-type View = 'blueprint' | 'data';
+type View = 'blueprint' | 'data' | 'lab';
 export function ProjectWorkspace({ project, token, onBack }: { project: Project; token: string; onBack: () => void }) {
   const [view, setView] = useState<View>('blueprint');
   const [split, setSplit] = useState(false);
@@ -15,6 +16,7 @@ export function ProjectWorkspace({ project, token, onBack }: { project: Project;
   const [dragOver, setDragOver] = useState(false);
   const [blueprintDirty, setBlueprintDirty] = useState(false);
   const [dataDirty, setDataDirty] = useState(false);
+  const [labDirty, setLabDirty] = useState(false);
   const area = useRef<HTMLDivElement>(null);
   const resize = (x: number) => {
     const rect = area.current?.getBoundingClientRect();
@@ -24,25 +26,26 @@ export function ProjectWorkspace({ project, token, onBack }: { project: Project;
   return <div className={styles.workspace}>
     <div className={styles.top}>
       <button className={styles.back} onClick={() => {
-        if ((!blueprintDirty && !dataDirty) || confirm('Discard unsaved workspace changes and return to projects?')) onBack();
+        if ((!blueprintDirty && !dataDirty && !labDirty) || confirm('Discard unsaved workspace changes and return to projects?')) onBack();
       }}><WorkspaceIcon name="back" /> Projects</button>
       <span className={styles.divider} />
       <div className={styles.project}><strong>{project.name}</strong></div>
       <div className={styles.tabs} role="tablist" aria-label="Workspace views">
-        {(['blueprint', 'data'] as const).map(tab => <button key={tab} role="tab"
+        {(['blueprint', 'data', 'lab'] as const).map(tab => <button key={tab} role="tab"
           aria-selected={split || view === tab} className={split || view === tab ? styles.active : ''}
-          draggable onDragStart={e => { e.dataTransfer.setData('text/plain', tab); e.dataTransfer.effectAllowed = 'move'; }}
+          draggable={tab !== 'lab'} onDragStart={e => { e.dataTransfer.setData('text/plain', tab); e.dataTransfer.effectAllowed = 'move'; }}
           onClick={() => select(tab)}>
-          <WorkspaceIcon name={tab === 'blueprint' ? 'layers' : 'database'} /> {tab === 'blueprint' ? 'Blueprint' : 'Data designer'}
+          <WorkspaceIcon name={tab === 'blueprint' ? 'layers' : tab === 'lab' ? 'grid' : 'database'} /> {tab === 'blueprint' ? 'Blueprint' : tab === 'lab' ? 'Composition Lab' : 'Data designer'}
         </button>)}
       </div>
       <div className={styles.actions}>
-        <button className={styles.outline} onClick={() => setSplit(!split)} aria-pressed={split}>
+        <button className={styles.outline} disabled={view === 'lab' && !split} onClick={() => setSplit(!split)} aria-pressed={split}>
           <WorkspaceIcon name="split" /> {split ? 'Single view' : 'Split view'}
         </button>
       </div>
     </div>
-    <div ref={area} className={styles.area} onDragOver={e => {
+    <div className={styles.area} hidden={view !== 'lab' || split}><CompositionLab projectId={project.id} token={token} onDirtyChange={setLabDirty} /></div>
+    <div hidden={view === 'lab' && !split} ref={area} className={styles.area} onDragOver={e => {
       if (e.dataTransfer.types.includes('text/plain')) { e.preventDefault(); setDragOver(true); }
     }} onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node)) setDragOver(false); }}
       onDrop={e => {
