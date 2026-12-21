@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { PrismaService } from '../prisma.service';
+import { isConcreteSnapshot, generateConcreteFiles } from './concrete-bundle';
 import { generateBuildFiles } from './build-files';
 
 const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -20,12 +21,13 @@ async function main() {
       const claim = await db.build.updateMany({ where: { id: candidate.id, status: 'pending' }, data: { status: 'running' } });
       if (!claim.count) continue;
       try {
-        const files = await generateBuildFiles(candidate.snapshot);
+        const files = isConcreteSnapshot(candidate.snapshot)
+          ? await generateConcreteFiles(candidate.snapshot) : await generateBuildFiles(candidate.snapshot);
         await db.build.updateMany({ where: { id: candidate.id, status: 'running' }, data: { status: 'completed', result: { files: files.map(({ path, content }) => ({ path, content })) } } });
       } catch {
         // Do not expose Docker output, host paths or connection details to users.
         await db.build.updateMany({ where: { id: candidate.id, status: 'running' },
-          data: { status: 'failed', error: 'Local migration generation failed; check the runner image and worker configuration' } });
+          data: { status: 'failed', error: 'Local build failed; check the runner image, pinned bundle and worker configuration' } });
       }
     }
   } finally { await db.$disconnect(); }
