@@ -2,16 +2,16 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { createHash, randomUUID } from 'node:crypto';
 import { Database } from './database';
 import { Storage } from './storage';
-import { inspectZip } from './archive';
+import { validateConcreteArchive } from './concrete-manifest';
 import { Readable } from 'node:stream';
 
 @Injectable()
 export class ModulesService {
   constructor(private readonly db: Database, private readonly storage: Storage) {}
   private visible(userId: string) { return { OR: [{ visibility: 'public' }, { ownerId: userId }] }; }
-  private listing(m: { id: string; name: string; description: string; versionId: string; version: string; visibility: string; ownerId: string; isDemo: boolean }) {
+  private listing(m: { id: string; name: string; description: string; versionId: string; version: string; visibility: string; ownerId: string; isDemo: boolean; manifest?: unknown; digest?: string | null }) {
     const { id, name, description, versionId, version, visibility, ownerId, isDemo } = m;
-    return { id, name, description, versionId, version, visibility, ownerId, isDemo };
+    return { id, name, description, versionId, version, visibility, ownerId, isDemo, manifest: m.manifest ?? null, digest: m.digest ?? null };
   }
   async list(userId: string) {
     return (await this.db.module.findMany({ where: this.visible(userId), orderBy: { createdAt: 'desc' } })).map(m => this.listing(m));
@@ -24,12 +24,13 @@ export class ModulesService {
   async detail(userId: string, id: string) { return this.listing(await this.get(userId, id)); }
   async upload(userId: string, dto: { name: string; description: string; version: string; visibility: string }, file?: Express.Multer.File) {
     if (!file) throw new BadRequestException('ZIP file required');
-    inspectZip(file.buffer);
+    const manifest = validateConcreteArchive(file.buffer);
+    if (dto.version !== manifest.version) throw new BadRequestException('Upload version must match manifest version');
     const digest = createHash('sha256').update(file.buffer).digest('hex');
     const key = 'modules/' + randomUUID() + '.zip';
     await this.storage.put(key, file.buffer);
     try {
-      const m = await this.db.module.create({ data: { ...dto, ownerId: userId, objectKey: key, digest } });
+      const m = await this.db.module.create({ data: { ...dto, manifest: manifest as never, ownerId: userId, objectKey: key, digest } });
       return this.listing(m);
     } catch (error) {
       // Best effort cleanup if the metadata transaction fails.
