@@ -4,14 +4,16 @@ import { CompositionDocument, PortDefinition } from './types';
 export function exampleComposition(): CompositionDocument {
   const port = (id: string, contractId: string, binding: string, features: PortDefinition['features']): PortDefinition =>
     ({ id, contractId, version: '1.0.0', binding, features });
-  const sql = () => port('database', 'sql.postgres', 'postgres-wire', { dialect: 'postgresql', transactions: true });
+  const sql = () => port('database', 'sql.postgres.wire', 'postgres-wire', { dialect: 'postgresql', transactions: true });
   const http = () => port('api', 'http.openapi', 'https', { auth: 'bearer-jwt', operations: ['listProducts'] });
   const jwt = () => port('verify', 'identity.jwt', 'in-process', { tokenPurpose: 'access' });
   const oidc = () => port('issuer', 'identity.oidc', 'https', { tokenPurpose: 'access' });
   return {
     schemaVersion: 1, revision: 0,
     contracts: [
-      { id: 'sql.postgres', name: 'PostgreSQL connection', version: '1.0.0', bindings: ['postgres-wire'],
+      { id: 'sql.postgres', name: 'PostgreSQL pool', version: '1.0.0', bindings: ['postgres-pool'],
+        features: { dialect: 'string' }, requiresDriver: false },
+      { id: 'sql.postgres.wire', name: 'PostgreSQL wire protocol', version: '1.0.0', bindings: ['postgres-wire'],
         features: { dialect: 'string', transactions: 'boolean' }, requiresDriver: true },
       { id: 'http.openapi', name: 'HTTP API', version: '1.0.0', bindings: ['https'],
         features: { auth: 'string', operations: 'strings' }, requiresDriver: false },
@@ -20,7 +22,7 @@ export function exampleComposition(): CompositionDocument {
       { id: 'identity.oidc', name: 'Identity issuer', version: '1.0.0', bindings: ['https'],
         features: { tokenPurpose: 'string' }, requiresDriver: false },
     ],
-    drivers: [{ id: 'node-prisma-postgres', name: 'Node Prisma PostgreSQL profile', contractId: 'sql.postgres',
+    drivers: [{ id: 'node-prisma-postgres', name: 'Node Prisma PostgreSQL profile', contractId: 'sql.postgres.wire',
       version: '1.0.0', binding: 'postgres-wire', runtime: 'node', dataAccess: 'prisma' }],
     modules: [
       { id: 'database', name: 'Abstract SQL store', type: 'database.relational', version: '1.0.0', runtime: 'external', provides: [sql()], requires: [] },
