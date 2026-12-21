@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Param, Post, Req, StreamableFile, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Header, Param, Post, Query, Req, StreamableFile, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { IsIn, IsString, MaxLength, MinLength } from 'class-validator';
 import { HubRequest, IdentityGuard } from './auth';
@@ -32,6 +32,13 @@ export class ModulesController {
   async source(@Req() req: HubRequest, @Param('id') id: string) {
     const data = await this.modules.source(req.hubUser.id, id);
     return new StreamableFile(data, { type: 'application/zip', disposition: 'attachment; filename="module.zip"' });
+  }
+  @Get(':id/code') @Header('Cache-Control', 'private, no-store')
+  code(@Req() req: HubRequest, @Param('id') id: string, @Query('path') path?: string) {
+    if (path !== undefined && (typeof path !== 'string' || !path || path.length > 2048)) {
+      throw new BadRequestException('Invalid source file path');
+    }
+    return this.modules.browse(req.hubUser.id, id, path);
   }
   @Get(':id/threads') threads(@Req() req: HubRequest, @Param('id') id: string) { return this.modules.threads(req.hubUser.id, id); }
   @Post(':id/threads') thread(@Req() req: HubRequest, @Param('id') id: string, @Body() dto: ThreadDto) {

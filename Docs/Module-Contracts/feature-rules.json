@@ -1,0 +1,569 @@
+{
+  "schemaVersion": 1,
+  "status": "proposed",
+  "description": "Feature names and comparison rules for explicit requirements. All listed fields are required on published offers. A consumer declares the fields it relies on. Missing or unknown fields fail closed. Interface digests and binding checks remain separate.",
+  "rules": {
+    "sql.postgres": {
+      "dialect": {
+        "type": "string",
+        "match": "eq"
+      },
+      "serverMajor": {
+        "type": "integer",
+        "match": "eq"
+      },
+      "transactions": {
+        "type": "boolean",
+        "match": "contains"
+      },
+      "isolation": {
+        "type": "string[]",
+        "match": "contains"
+      },
+      "tls": {
+        "type": "boolean",
+        "match": "contains"
+      }
+    },
+    "sql.mysql": {
+      "dialect": {
+        "type": "string",
+        "match": "eq"
+      },
+      "serverMajor": {
+        "type": "integer",
+        "match": "eq"
+      },
+      "transactions": {
+        "type": "boolean",
+        "match": "contains"
+      },
+      "isolation": {
+        "type": "string[]",
+        "match": "contains"
+      },
+      "tls": {
+        "type": "boolean",
+        "match": "contains"
+      }
+    },
+    "sql.sqlite": {
+      "dialect": {
+        "type": "string",
+        "match": "eq"
+      },
+      "transactions": {
+        "type": "boolean",
+        "match": "contains"
+      },
+      "concurrentWriters": {
+        "type": "integer",
+        "match": "atLeast"
+      }
+    },
+    "data.document": {
+      "queryDialect": {
+        "type": "string",
+        "match": "eq"
+      },
+      "transactions": {
+        "type": "boolean",
+        "match": "contains"
+      },
+      "consistency": {
+        "type": "string",
+        "match": "eq"
+      }
+    },
+    "data.graph": {
+      "queryLanguage": {
+        "type": "string",
+        "match": "eq"
+      },
+      "transactions": {
+        "type": "boolean",
+        "match": "contains"
+      }
+    },
+    "data.timeseries": {
+      "timestampUnit": {
+        "type": "string",
+        "match": "eq"
+      },
+      "aggregation": {
+        "type": "string[]",
+        "match": "contains"
+      },
+      "retentionMode": {
+        "type": "string",
+        "match": "eq"
+      }
+    },
+    "search.query": {
+      "queryDialect": {
+        "type": "string",
+        "match": "eq"
+      },
+      "operations": {
+        "type": "string[]",
+        "match": "contains"
+      },
+      "consistency": {
+        "type": "string",
+        "match": "eq"
+      }
+    },
+    "cache.kv": {
+      "keyEncoding": {
+        "type": "string",
+        "match": "eq"
+      },
+      "ttlUnit": {
+        "type": "string",
+        "match": "eq"
+      },
+      "atomicOperations": {
+        "type": "string[]",
+        "match": "contains"
+      }
+    },
+    "object.s3": {
+      "operations": {
+        "type": "string[]",
+        "match": "contains"
+      },
+      "signing": {
+        "type": "string",
+        "match": "eq"
+      },
+      "addressing": {
+        "type": "string[]",
+        "match": "contains"
+      },
+      "consistency": {
+        "type": "string",
+        "match": "eq"
+      }
+    },
+    "files.access": {
+      "pathScope": {
+        "type": "string",
+        "match": "eq"
+      },
+      "atomicReplace": {
+        "type": "boolean",
+        "match": "contains"
+      },
+      "durability": {
+        "type": "string",
+        "match": "eq"
+      }
+    },
+    "queue.amqp": {
+      "ackMode": {
+        "type": "string",
+        "match": "eq"
+      },
+      "delivery": {
+        "type": "string",
+        "match": "eq"
+      },
+      "ordering": {
+        "type": "string",
+        "match": "eq"
+      },
+      "deadLetter": {
+        "type": "boolean",
+        "match": "contains"
+      }
+    },
+    "queue.jobs": {
+      "envelope": {
+        "type": "string",
+        "match": "eq"
+      },
+      "delivery": {
+        "type": "string",
+        "match": "eq"
+      },
+      "retryPolicy": {
+        "type": "string",
+        "match": "eq"
+      }
+    },
+    "stream.kafka": {
+      "partitionOrdering": {
+        "type": "boolean",
+        "match": "contains"
+      },
+      "retentionMode": {
+        "type": "string",
+        "match": "eq"
+      },
+      "commitMode": {
+        "type": "string",
+        "match": "eq"
+      }
+    },
+    "pubsub.mqtt": {
+      "protocolVersion": {
+        "type": "string",
+        "match": "eq"
+      },
+      "qos": {
+        "type": "integer",
+        "match": "atLeast"
+      },
+      "retained": {
+        "type": "boolean",
+        "match": "contains"
+      }
+    },
+    "http.openapi": {
+      "auth": {
+        "type": "string",
+        "match": "eq"
+      },
+      "operations": {
+        "type": "string[]",
+        "match": "contains"
+      }
+    },
+    "rpc.grpc": {
+      "methods": {
+        "type": "string[]",
+        "match": "contains"
+      },
+      "tls": {
+        "type": "boolean",
+        "match": "contains"
+      }
+    },
+    "ui.web": {
+      "platform": {
+        "type": "string",
+        "match": "eq"
+      }
+    },
+    "identity.oidc": {
+      "issuerId": {
+        "type": "string",
+        "match": "eq"
+      },
+      "audiences": {
+        "type": "string[]",
+        "match": "contains"
+      },
+      "flows": {
+        "type": "string[]",
+        "match": "contains"
+      }
+    },
+    "identity.jwt": {
+      "tokenPurpose": {
+        "type": "string",
+        "match": "eq"
+      },
+      "issuerId": {
+        "type": "string",
+        "match": "eq"
+      },
+      "audiences": {
+        "type": "string[]",
+        "match": "contains"
+      }
+    },
+    "policy.check": {
+      "policyLanguage": {
+        "type": "string",
+        "match": "eq"
+      },
+      "defaultDeny": {
+        "type": "boolean",
+        "match": "contains"
+      }
+    },
+    "http.ingress": {
+      "tls": {
+        "type": "boolean",
+        "match": "contains"
+      },
+      "routingModes": {
+        "type": "string[]",
+        "match": "contains"
+      }
+    },
+    "jobs.execute": {
+      "jobTypes": {
+        "type": "string[]",
+        "match": "contains"
+      },
+      "cancellation": {
+        "type": "boolean",
+        "match": "contains"
+      }
+    },
+    "schedule.trigger": {
+      "timezone": {
+        "type": "string",
+        "match": "eq"
+      },
+      "overlapPolicy": {
+        "type": "string",
+        "match": "eq"
+      },
+      "missedRunPolicy": {
+        "type": "string",
+        "match": "eq"
+      }
+    },
+    "workflow.run": {
+      "definitionFormat": {
+        "type": "string",
+        "match": "eq"
+      },
+      "retrySemantics": {
+        "type": "string",
+        "match": "eq"
+      },
+      "compensation": {
+        "type": "boolean",
+        "match": "contains"
+      }
+    },
+    "notify.email": {
+      "deliveryMode": {
+        "type": "string",
+        "match": "eq"
+      },
+      "idempotency": {
+        "type": "boolean",
+        "match": "contains"
+      }
+    },
+    "notify.sms": {
+      "deliveryMode": {
+        "type": "string",
+        "match": "eq"
+      },
+      "idempotency": {
+        "type": "boolean",
+        "match": "contains"
+      }
+    },
+    "notify.push": {
+      "deviceTokenType": {
+        "type": "string",
+        "match": "eq"
+      }
+    },
+    "payments.checkout": {
+      "currencyCodes": {
+        "type": "string[]",
+        "match": "contains"
+      },
+      "idempotency": {
+        "type": "boolean",
+        "match": "contains"
+      }
+    },
+    "payments.events": {
+      "signatureScheme": {
+        "type": "string",
+        "match": "eq"
+      },
+      "replayProtection": {
+        "type": "boolean",
+        "match": "contains"
+      }
+    },
+    "media.process": {
+      "inputFormats": {
+        "type": "string[]",
+        "match": "contains"
+      },
+      "outputFormats": {
+        "type": "string[]",
+        "match": "contains"
+      },
+      "maxInputBytes": {
+        "type": "integer",
+        "match": "atLeast"
+      }
+    },
+    "analytics.query": {
+      "dialect": {
+        "type": "string",
+        "match": "eq"
+      },
+      "readOnly": {
+        "type": "boolean",
+        "match": "contains"
+      }
+    },
+    "ai.inference": {
+      "modelId": {
+        "type": "string",
+        "match": "eq"
+      },
+      "inputFormats": {
+        "type": "string[]",
+        "match": "contains"
+      }
+    },
+    "ai.embedding": {
+      "modelId": {
+        "type": "string",
+        "match": "eq"
+      },
+      "dimensions": {
+        "type": "integer",
+        "match": "eq"
+      },
+      "normalization": {
+        "type": "string",
+        "match": "eq"
+      }
+    },
+    "telemetry.logs": {
+      "encoding": {
+        "type": "string",
+        "match": "eq"
+      },
+      "redaction": {
+        "type": "string[]",
+        "match": "contains"
+      }
+    },
+    "telemetry.metrics": {
+      "temporality": {
+        "type": "string",
+        "match": "eq"
+      },
+      "units": {
+        "type": "string[]",
+        "match": "contains"
+      }
+    },
+    "telemetry.traces": {
+      "propagation": {
+        "type": "string[]",
+        "match": "contains"
+      }
+    },
+    "secrets.read": {
+      "scope": {
+        "type": "string",
+        "match": "eq"
+      },
+      "versioning": {
+        "type": "boolean",
+        "match": "contains"
+      }
+    },
+    "flags.evaluate": {
+      "valueTypes": {
+        "type": "string[]",
+        "match": "contains"
+      },
+      "defaultBehavior": {
+        "type": "string",
+        "match": "eq"
+      }
+    },
+    "runtime.oci": {
+      "platforms": {
+        "type": "string[]",
+        "match": "contains"
+      },
+      "networkIsolation": {
+        "type": "boolean",
+        "match": "contains"
+      },
+      "resourceLimits": {
+        "type": "boolean",
+        "match": "contains"
+      }
+    },
+    "delivery.deploy": {
+      "environments": {
+        "type": "string[]",
+        "match": "contains"
+      },
+      "rollback": {
+        "type": "boolean",
+        "match": "contains"
+      }
+    },
+    "vector.search": {
+      "modelId": {
+        "type": "string",
+        "match": "eq"
+      },
+      "dimensions": {
+        "type": "integer",
+        "match": "eq"
+      },
+      "distance": {
+        "type": "string",
+        "match": "eq"
+      }
+    },
+    "graphql.api": {
+      "operations": {
+        "type": "string[]",
+        "match": "contains"
+      },
+      "auth": {
+        "type": "string",
+        "match": "eq"
+      }
+    },
+    "external.action": {
+      "operations": {
+        "type": "string[]",
+        "match": "contains"
+      },
+      "scopes": {
+        "type": "string[]",
+        "match": "contains"
+      }
+    },
+    "rules.evaluate": {
+      "ruleFormat": {
+        "type": "string",
+        "match": "eq"
+      },
+      "conflictPolicy": {
+        "type": "string",
+        "match": "eq"
+      }
+    },
+    "data.pipeline": {
+      "syncModes": {
+        "type": "string[]",
+        "match": "contains"
+      },
+      "checkpointing": {
+        "type": "boolean",
+        "match": "contains"
+      }
+    },
+    "content.read": {
+      "publicationState": {
+        "type": "string",
+        "match": "eq"
+      },
+      "locales": {
+        "type": "string[]",
+        "match": "contains"
+      }
+    },
+    "ui.mobile": {
+      "platforms": {
+        "type": "string[]",
+        "match": "contains"
+      }
+    }
+  }
+}

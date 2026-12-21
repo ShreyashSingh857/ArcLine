@@ -1,0 +1,5856 @@
+{
+  "schemaVersion": 1,
+  "status": "research-proposal",
+  "description": "Candidate integration profiles. Versions, supported bindings, capabilities and configurations require conformance review before publication. Bindings are proposed profile choices, including required integration code where indicated. They do not imply shipped support.",
+  "types": {
+    "database.relational": {
+      "id": "database.relational",
+      "name": "Relational database",
+      "description": "Tables, constraints and transactional SQL",
+      "reference": "https://www.postgresql.org/docs/current/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "database": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "endpoint",
+          "database"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "sql.mysql",
+        "sql.postgres",
+        "sql.sqlite"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "sql.postgres",
+          "sql.mysql",
+          "sql.sqlite"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "database.document": {
+      "id": "database.document",
+      "name": "Document database",
+      "description": "Document collections and queries",
+      "reference": "https://www.mongodb.com/docs/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "database": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "endpoint",
+          "database"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "data.document"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "data.document"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "database.graph": {
+      "id": "database.graph",
+      "name": "Graph database",
+      "description": "Nodes, edges and graph queries",
+      "reference": "https://neo4j.com/docs/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "database": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "endpoint",
+          "database"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "data.graph"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "data.graph"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "database.timeseries": {
+      "id": "database.timeseries",
+      "name": "Time series database",
+      "description": "Timestamped measurements and retention",
+      "reference": "https://docs.influxdata.com/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "database": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "endpoint",
+          "database"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "data.timeseries",
+        "sql.postgres"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "data.timeseries"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "search": {
+      "id": "search",
+      "name": "Search engine",
+      "description": "Full-text and indexed retrieval",
+      "reference": "https://opensearch.org/docs/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "index": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "endpoint",
+          "index"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "search.query"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "search.query"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "cache": {
+      "id": "cache",
+      "name": "Cache",
+      "description": "Key value access with explicit expiry",
+      "reference": "https://redis.io/docs/latest/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "namespace": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "endpoint",
+          "namespace"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "cache.kv"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "cache.kv"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "storage.object": {
+      "id": "storage.object",
+      "name": "Object storage",
+      "description": "Bucket and object operations",
+      "reference": "https://docs.aws.amazon.com/AmazonS3/latest/API/Welcome.html",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "bucket": {
+            "type": "string",
+            "minLength": 1
+          },
+          "region": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "bucket",
+          "region"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "object.s3"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "object.s3"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "storage.files": {
+      "id": "storage.files",
+      "name": "File storage",
+      "description": "Scoped file access",
+      "reference": "https://www.kernel.org/doc/html/latest/filesystems/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "rootPath": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "rootPath"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "files.access"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "files.access"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "messaging.queue": {
+      "id": "messaging.queue",
+      "name": "Queue and job broker",
+      "description": "Work distribution and acknowledgments",
+      "reference": "https://www.rabbitmq.com/docs",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "queue": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "endpoint",
+          "queue"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "queue.amqp",
+        "queue.jobs"
+      ],
+      "permittedRequires": [
+        "cache.kv"
+      ],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "queue.amqp",
+          "queue.jobs"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "messaging.stream": {
+      "id": "messaging.stream",
+      "name": "Event stream",
+      "description": "Partitioned event logs and offsets",
+      "reference": "https://kafka.apache.org/documentation/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "topic": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "endpoint",
+          "topic"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "stream.kafka"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "stream.kafka"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "messaging.pubsub": {
+      "id": "messaging.pubsub",
+      "name": "Pub/sub broker",
+      "description": "Topic-based message delivery",
+      "reference": "https://mqtt.org/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "topic": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "endpoint",
+          "topic"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "pubsub.mqtt"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "pubsub.mqtt"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "service.http": {
+      "id": "service.http",
+      "name": "HTTP backend",
+      "description": "Application endpoints and API clients",
+      "reference": "https://spec.openapis.org/oas/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "baseUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "authEnabled": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "baseUrl",
+          "authEnabled"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "http.openapi"
+      ],
+      "permittedRequires": [
+        "cache.kv",
+        "data.document",
+        "identity.jwt",
+        "object.s3",
+        "policy.check",
+        "sql.mysql",
+        "sql.postgres"
+      ],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "http.openapi"
+        ],
+        "requiresAtLeastOneOf": [],
+        "conditionalRequirements": [
+          {
+            "when": {
+              "configKey": "authEnabled",
+              "equals": true,
+              "defaultWhenAbsent": true
+            },
+            "requires": [
+              "identity.jwt"
+            ]
+          }
+        ]
+      }
+    },
+    "service.grpc": {
+      "id": "service.grpc",
+      "name": "RPC backend",
+      "description": "Typed remote procedure calls",
+      "reference": "https://grpc.io/docs/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tls": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "address",
+          "tls"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "rpc.grpc"
+      ],
+      "permittedRequires": [
+        "identity.jwt",
+        "sql.postgres"
+      ],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "rpc.grpc"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "ui.web": {
+      "id": "ui.web",
+      "name": "Web frontend",
+      "description": "Browser application and API consumption",
+      "reference": "https://nextjs.org/docs",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "apiBaseUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "apiStyle": {
+            "type": "string",
+            "enum": [
+              "http",
+              "graphql"
+            ],
+            "default": "http"
+          }
+        },
+        "required": [
+          "apiBaseUrl"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "ui.web"
+      ],
+      "permittedRequires": [
+        "graphql.api",
+        "http.openapi",
+        "identity.oidc"
+      ],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "ui.web"
+        ],
+        "requiresAtLeastOneOf": [
+          [
+            "http.openapi",
+            "graphql.api"
+          ]
+        ]
+      }
+    },
+    "identity": {
+      "id": "identity",
+      "name": "Identity and authentication",
+      "description": "Identity issuance and access token verification",
+      "reference": "https://openid.net/specs/openid-connect-core-1_0-errata2.html",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "format": "uri"
+          },
+          "audience": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "issuer",
+          "audience"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "identity.jwt",
+        "identity.oidc"
+      ],
+      "permittedRequires": [
+        "identity.oidc"
+      ],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "identity.oidc",
+          "identity.jwt"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "authorization": {
+      "id": "authorization",
+      "name": "Authorization",
+      "description": "Policy decisions for protected resources",
+      "reference": "https://www.openpolicyagent.org/docs/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "policyRef": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "policyRef"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "policy.check"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "policy.check"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "gateway": {
+      "id": "gateway",
+      "name": "Gateway and ingress",
+      "description": "HTTP routing and TLS termination",
+      "reference": "https://www.envoyproxy.io/docs/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "listenAddress": {
+            "type": "string",
+            "minLength": 1
+          },
+          "upstreamRef": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "listenAddress",
+          "upstreamRef"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "http.ingress"
+      ],
+      "permittedRequires": [
+        "http.openapi"
+      ],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "http.ingress"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "worker": {
+      "id": "worker",
+      "name": "Background worker",
+      "description": "Execute asynchronous jobs",
+      "reference": "https://docs.bullmq.io/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "queue": {
+            "type": "string",
+            "minLength": 1
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "queue",
+          "timeoutMs"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "jobs.execute"
+      ],
+      "permittedRequires": [
+        "queue.amqp",
+        "queue.jobs"
+      ],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "jobs.execute"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "scheduler": {
+      "id": "scheduler",
+      "name": "Scheduler",
+      "description": "Time-based triggers",
+      "reference": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "expression": {
+            "type": "string",
+            "minLength": 1
+          },
+          "timezone": {
+            "type": "string",
+            "minLength": 1
+          },
+          "jobRef": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "expression",
+          "timezone",
+          "jobRef"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "schedule.trigger"
+      ],
+      "permittedRequires": [
+        "queue.jobs",
+        "runtime.oci",
+        "workflow.run"
+      ],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "schedule.trigger"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "workflow": {
+      "id": "workflow",
+      "name": "Workflow engine",
+      "description": "Versioned multi-step execution",
+      "reference": "https://docs.temporal.io/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "definitionRef": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "definitionRef"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "workflow.run"
+      ],
+      "permittedRequires": [
+        "http.openapi",
+        "jobs.execute",
+        "runtime.oci"
+      ],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "workflow.run"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "notification": {
+      "id": "notification",
+      "name": "Notification service",
+      "description": "Email, SMS and push delivery",
+      "reference": "https://www.twilio.com/docs",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          },
+          "sender": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "credential",
+          "sender"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "notify.email",
+        "notify.push",
+        "notify.sms"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "notify.email",
+          "notify.sms",
+          "notify.push"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "payment": {
+      "id": "payment",
+      "name": "Payment service",
+      "description": "Payment creation and event verification",
+      "reference": "https://docs.stripe.com/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "credential",
+          "currency"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "payments.checkout",
+        "payments.events"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "payments.checkout"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "processing": {
+      "id": "processing",
+      "name": "Media and file processing",
+      "description": "Bounded transformations of files",
+      "reference": "https://www.libvips.org/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "maxInputBytes": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "maxInputBytes"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "media.process"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "media.process"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "analytics": {
+      "id": "analytics",
+      "name": "Analytics service",
+      "description": "Analytical query and reporting",
+      "reference": "https://duckdb.org/docs/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "datasetRef": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "datasetRef"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "analytics.query"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "analytics.query"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "ai": {
+      "id": "ai",
+      "name": "AI service",
+      "description": "Model inference and embedding",
+      "reference": "https://platform.openai.com/docs/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          },
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "model"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "ai.embedding",
+        "ai.inference"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "ai.inference"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "observability": {
+      "id": "observability",
+      "name": "Observability",
+      "description": "Logs, metrics and traces",
+      "reference": "https://opentelemetry.io/docs/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "serviceName": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "endpoint",
+          "serviceName"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "telemetry.logs",
+        "telemetry.metrics",
+        "telemetry.traces"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "telemetry.logs",
+          "telemetry.metrics",
+          "telemetry.traces"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "secrets": {
+      "id": "secrets",
+      "name": "Secret manager",
+      "description": "Scoped retrieval of secret values",
+      "reference": "https://developer.hashicorp.com/vault/docs",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "identityRef": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "endpoint",
+          "identityRef"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "secrets.read"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "secrets.read"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "featureflags": {
+      "id": "featureflags",
+      "name": "Feature flags",
+      "description": "Typed feature evaluation",
+      "reference": "https://openfeature.dev/docs/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "providerUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "providerUrl"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "flags.evaluate"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "flags.evaluate"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "runtime": {
+      "id": "runtime",
+      "name": "Container runtime",
+      "description": "Isolated container execution",
+      "reference": "https://opencontainers.org/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "minLength": 1
+          },
+          "resourcePolicyRef": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "platform",
+          "resourcePolicyRef"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "runtime.oci"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "runtime.oci"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "delivery": {
+      "id": "delivery",
+      "name": "Deployment target",
+      "description": "Deployment and release operations",
+      "reference": "https://kubernetes.io/docs/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "environment": {
+            "type": "string",
+            "minLength": 1
+          },
+          "artifactRef": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "environment",
+          "artifactRef"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "delivery.deploy"
+      ],
+      "permittedRequires": [
+        "runtime.oci"
+      ],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "delivery.deploy"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "database.vector": {
+      "id": "database.vector",
+      "name": "Vector database",
+      "description": "Vector similarity search and filtered retrieval",
+      "reference": "https://qdrant.tech/documentation/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "collection": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "endpoint",
+          "collection"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "vector.search"
+      ],
+      "permittedRequires": [
+        "sql.postgres"
+      ],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "vector.search"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "service.graphql": {
+      "id": "service.graphql",
+      "name": "GraphQL backend",
+      "description": "Typed GraphQL queries and mutations",
+      "reference": "https://spec.graphql.org/September2025/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "baseUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "authEnabled": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "baseUrl",
+          "authEnabled"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "graphql.api"
+      ],
+      "permittedRequires": [
+        "identity.jwt",
+        "sql.postgres"
+      ],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "graphql.api"
+        ],
+        "requiresAtLeastOneOf": [],
+        "conditionalRequirements": [
+          {
+            "when": {
+              "configKey": "authEnabled",
+              "equals": true,
+              "defaultWhenAbsent": true
+            },
+            "requires": [
+              "identity.jwt"
+            ]
+          }
+        ]
+      }
+    },
+    "integration": {
+      "id": "integration",
+      "name": "External integration",
+      "description": "Typed actions against external service APIs",
+      "reference": "https://spec.openapis.org/oas/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "baseUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "baseUrl"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "external.action"
+      ],
+      "permittedRequires": [
+        "graphql.api",
+        "http.openapi"
+      ],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "external.action"
+        ],
+        "requiresAtLeastOneOf": [
+          [
+            "http.openapi",
+            "graphql.api"
+          ]
+        ]
+      }
+    },
+    "rules": {
+      "id": "rules",
+      "name": "Business rules",
+      "description": "Evaluation of facts against versioned rules",
+      "reference": "https://docs.drools.org/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "ruleSetRef": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "ruleSetRef"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "rules.evaluate"
+      ],
+      "permittedRequires": [],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "rules.evaluate"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "pipeline": {
+      "id": "pipeline",
+      "name": "Data pipeline",
+      "description": "Data synchronization and transformation jobs",
+      "reference": "https://docs.airbyte.com/integrations",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "pipelineRef": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "pipelineRef"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "data.pipeline"
+      ],
+      "permittedRequires": [
+        "object.s3",
+        "sql.postgres"
+      ],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "data.pipeline"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "content": {
+      "id": "content",
+      "name": "Content management",
+      "description": "Read versioned published content",
+      "reference": "https://docs.strapi.io/",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "baseUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "collection": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credential": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "baseUrl",
+          "collection"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "content.read"
+      ],
+      "permittedRequires": [
+        "http.openapi",
+        "sql.postgres"
+      ],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "content.read"
+        ],
+        "requiresAtLeastOneOf": []
+      }
+    },
+    "ui.mobile": {
+      "id": "ui.mobile",
+      "name": "Mobile frontend",
+      "description": "Mobile client application template",
+      "reference": "https://reactnative.dev/docs/getting-started",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "apiBaseUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "platform": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "apiBaseUrl",
+          "platform"
+        ],
+        "additionalProperties": false
+      },
+      "permittedProvides": [
+        "ui.mobile"
+      ],
+      "permittedRequires": [
+        "http.openapi",
+        "identity.oidc"
+      ],
+      "contract": {
+        "providesAtLeastOneOf": [
+          "ui.mobile"
+        ],
+        "requiresAtLeastOneOf": [
+          [
+            "http.openapi"
+          ]
+        ]
+      }
+    }
+  },
+  "modules": [
+    {
+      "id": "postgresql",
+      "name": "PostgreSQL",
+      "type": "database.relational",
+      "description": "Transactional relational server",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "sql.postgres"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://www.postgresql.org/docs/",
+      "bindings": {
+        "sql.postgres": "postgres-wire"
+      },
+      "capabilities": [
+        "sql",
+        "transactions",
+        "constraints"
+      ],
+      "configSchemaRef": "#/types/database.relational/configSchema",
+      "execution": "candidate-integration",
+      "compatibilityNote": "Candidate baseline for the first slice. SQL and migration features require pinned server and driver versions.",
+      "proposedPortFeatures": {
+        "sql.postgres": {
+          "dialect": "postgresql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        }
+      }
+    },
+    {
+      "id": "mysql",
+      "name": "MySQL",
+      "type": "database.relational",
+      "description": "MySQL dialect relational server",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "sql.mysql"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://dev.mysql.com/doc/",
+      "bindings": {
+        "sql.mysql": "mysql-wire"
+      },
+      "capabilities": [
+        "sql",
+        "transactions",
+        "constraints"
+      ],
+      "configSchemaRef": "#/types/database.relational/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "sql.mysql": {
+          "dialect": "mysql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        }
+      }
+    },
+    {
+      "id": "mariadb",
+      "name": "MariaDB",
+      "type": "database.relational",
+      "description": "MySQL-family server with version-specific differences",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "sql.mysql"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://mariadb.com/kb/en/documentation/",
+      "bindings": {
+        "sql.mysql": "mysql-wire"
+      },
+      "capabilities": [
+        "sql",
+        "transactions",
+        "constraints"
+      ],
+      "configSchemaRef": "#/types/database.relational/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "sql.mysql": {
+          "dialect": "mariadb",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        }
+      }
+    },
+    {
+      "id": "cockroachdb",
+      "name": "CockroachDB",
+      "type": "database.relational",
+      "description": "Distributed SQL with a PostgreSQL wire subset",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "sql.postgres"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://www.cockroachlabs.com/docs/",
+      "bindings": {
+        "sql.postgres": "postgres-wire"
+      },
+      "capabilities": [
+        "sql",
+        "transactions",
+        "constraints"
+      ],
+      "configSchemaRef": "#/types/database.relational/configSchema",
+      "execution": "candidate-integration",
+      "compatibilityNote": "PostgreSQL wire compatibility does not establish PostgreSQL SQL, DDL or isolation compatibility.",
+      "proposedPortFeatures": {
+        "sql.postgres": {
+          "dialect": "cockroachdb",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        }
+      }
+    },
+    {
+      "id": "sqlite",
+      "name": "SQLite",
+      "type": "database.relational",
+      "description": "Embedded SQL engine requiring its own binding",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "sql.sqlite"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://sqlite.org/docs.html",
+      "bindings": {
+        "sql.sqlite": "sqlite-embedded"
+      },
+      "capabilities": [
+        "sql",
+        "transactions",
+        "constraints"
+      ],
+      "configSchemaRef": "#/types/database.relational/configSchema",
+      "execution": "candidate-integration",
+      "compatibilityNote": "Embedded database; cannot satisfy a PostgreSQL network connection requirement.",
+      "proposedPortFeatures": {
+        "sql.sqlite": {
+          "dialect": "sqlite",
+          "transactions": null,
+          "concurrentWriters": null
+        }
+      }
+    },
+    {
+      "id": "mongodb",
+      "name": "MongoDB",
+      "type": "database.document",
+      "description": "Document database with collection queries",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "data.document"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://www.mongodb.com/docs/",
+      "bindings": {
+        "data.document": "mongodb-wire"
+      },
+      "capabilities": [
+        "document-queries"
+      ],
+      "configSchemaRef": "#/types/database.document/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "data.document": {
+          "queryDialect": null,
+          "transactions": null,
+          "consistency": null
+        }
+      }
+    },
+    {
+      "id": "couchbase",
+      "name": "Couchbase",
+      "type": "database.document",
+      "description": "Document store with its own query and SDK binding",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "data.document"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.couchbase.com/",
+      "bindings": {
+        "data.document": "couchbase-sdk"
+      },
+      "capabilities": [
+        "document-queries"
+      ],
+      "configSchemaRef": "#/types/database.document/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "data.document": {
+          "queryDialect": null,
+          "transactions": null,
+          "consistency": null
+        }
+      }
+    },
+    {
+      "id": "firestore",
+      "name": "Firestore",
+      "type": "database.document",
+      "description": "Managed document database with distinct access semantics",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "data.document"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://firebase.google.com/docs/firestore",
+      "bindings": {
+        "data.document": "firestore-sdk"
+      },
+      "capabilities": [
+        "document-queries"
+      ],
+      "configSchemaRef": "#/types/database.document/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "data.document": {
+          "queryDialect": null,
+          "transactions": null,
+          "consistency": null
+        }
+      }
+    },
+    {
+      "id": "neo4j",
+      "name": "Neo4j",
+      "type": "database.graph",
+      "description": "Property graph with Cypher",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "data.graph"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://neo4j.com/docs/",
+      "bindings": {
+        "data.graph": "bolt"
+      },
+      "capabilities": [
+        "graph-queries"
+      ],
+      "configSchemaRef": "#/types/database.graph/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "data.graph": {
+          "queryLanguage": null,
+          "transactions": null
+        }
+      }
+    },
+    {
+      "id": "amazon-neptune",
+      "name": "Amazon Neptune",
+      "type": "database.graph",
+      "description": "Managed graph database with multiple query languages",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "data.graph"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.aws.amazon.com/neptune/",
+      "bindings": {
+        "data.graph": "gremlin-https"
+      },
+      "capabilities": [
+        "graph-queries"
+      ],
+      "configSchemaRef": "#/types/database.graph/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "data.graph": {
+          "queryLanguage": null,
+          "transactions": null
+        }
+      }
+    },
+    {
+      "id": "arangodb",
+      "name": "ArangoDB",
+      "type": "database.graph",
+      "description": "Multi-model database with AQL",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "data.graph"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.arangodb.com/",
+      "bindings": {
+        "data.graph": "arango-http"
+      },
+      "capabilities": [
+        "graph-queries"
+      ],
+      "configSchemaRef": "#/types/database.graph/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "data.graph": {
+          "queryLanguage": null,
+          "transactions": null
+        }
+      }
+    },
+    {
+      "id": "influxdb",
+      "name": "InfluxDB",
+      "type": "database.timeseries",
+      "description": "Time series ingestion and queries",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "data.timeseries"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.influxdata.com/",
+      "bindings": {
+        "data.timeseries": "https"
+      },
+      "capabilities": [
+        "time-indexed"
+      ],
+      "configSchemaRef": "#/types/database.timeseries/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "data.timeseries": {
+          "timestampUnit": null,
+          "aggregation": null,
+          "retentionMode": null
+        }
+      }
+    },
+    {
+      "id": "timescaledb",
+      "name": "TimescaleDB",
+      "type": "database.timeseries",
+      "description": "PostgreSQL extension for time series",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "data.timeseries",
+        "sql.postgres"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.tigerdata.com/",
+      "bindings": {
+        "data.timeseries": "postgres-wire",
+        "sql.postgres": "postgres-wire"
+      },
+      "capabilities": [
+        "time-indexed"
+      ],
+      "configSchemaRef": "#/types/database.timeseries/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "data.timeseries": {
+          "timestampUnit": null,
+          "aggregation": null,
+          "retentionMode": null
+        },
+        "sql.postgres": {
+          "dialect": "postgresql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        }
+      }
+    },
+    {
+      "id": "victoriametrics",
+      "name": "VictoriaMetrics",
+      "type": "database.timeseries",
+      "description": "Time series metrics storage",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "data.timeseries"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.victoriametrics.com/",
+      "bindings": {
+        "data.timeseries": "https"
+      },
+      "capabilities": [
+        "time-indexed"
+      ],
+      "configSchemaRef": "#/types/database.timeseries/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "data.timeseries": {
+          "timestampUnit": null,
+          "aggregation": null,
+          "retentionMode": null
+        }
+      }
+    },
+    {
+      "id": "opensearch",
+      "name": "OpenSearch",
+      "type": "search",
+      "description": "Search and indexing service",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "search.query"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.opensearch.org/",
+      "bindings": {
+        "search.query": "https"
+      },
+      "capabilities": [
+        "indexed-search"
+      ],
+      "configSchemaRef": "#/types/search/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "search.query": {
+          "queryDialect": null,
+          "operations": null,
+          "consistency": null
+        }
+      }
+    },
+    {
+      "id": "elasticsearch",
+      "name": "Elasticsearch",
+      "type": "search",
+      "description": "Distributed search and analytics",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "search.query"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://www.elastic.co/guide/",
+      "bindings": {
+        "search.query": "https"
+      },
+      "capabilities": [
+        "indexed-search"
+      ],
+      "configSchemaRef": "#/types/search/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "search.query": {
+          "queryDialect": null,
+          "operations": null,
+          "consistency": null
+        }
+      }
+    },
+    {
+      "id": "meilisearch",
+      "name": "Meilisearch",
+      "type": "search",
+      "description": "Search API with relevance configuration",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "search.query"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://www.meilisearch.com/docs",
+      "bindings": {
+        "search.query": "https"
+      },
+      "capabilities": [
+        "indexed-search"
+      ],
+      "configSchemaRef": "#/types/search/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "search.query": {
+          "queryDialect": null,
+          "operations": null,
+          "consistency": null
+        }
+      }
+    },
+    {
+      "id": "typesense",
+      "name": "Typesense",
+      "type": "search",
+      "description": "Search indexing and retrieval",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "search.query"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://typesense.org/docs/",
+      "bindings": {
+        "search.query": "https"
+      },
+      "capabilities": [
+        "indexed-search"
+      ],
+      "configSchemaRef": "#/types/search/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "search.query": {
+          "queryDialect": null,
+          "operations": null,
+          "consistency": null
+        }
+      }
+    },
+    {
+      "id": "redis",
+      "name": "Redis",
+      "type": "cache",
+      "description": "In-memory key value service",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "cache.kv"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://redis.io/docs/",
+      "bindings": {
+        "cache.kv": "redis-resp"
+      },
+      "capabilities": [
+        "key-value",
+        "expiry"
+      ],
+      "configSchemaRef": "#/types/cache/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "cache.kv": {
+          "keyEncoding": null,
+          "ttlUnit": null,
+          "atomicOperations": null
+        }
+      }
+    },
+    {
+      "id": "valkey",
+      "name": "Valkey",
+      "type": "cache",
+      "description": "Key value server with Redis protocol support",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "cache.kv"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://valkey.io/docs/",
+      "bindings": {
+        "cache.kv": "redis-resp"
+      },
+      "capabilities": [
+        "key-value",
+        "expiry"
+      ],
+      "configSchemaRef": "#/types/cache/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "cache.kv": {
+          "keyEncoding": null,
+          "ttlUnit": null,
+          "atomicOperations": null
+        }
+      }
+    },
+    {
+      "id": "memcached",
+      "name": "Memcached",
+      "type": "cache",
+      "description": "In-memory cache with a different wire binding",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "cache.kv"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.memcached.org/",
+      "bindings": {
+        "cache.kv": "memcached-text"
+      },
+      "capabilities": [
+        "key-value",
+        "expiry"
+      ],
+      "configSchemaRef": "#/types/cache/configSchema",
+      "execution": "candidate-integration",
+      "compatibilityNote": "Different protocol from Redis. TTL and atomic operations require separate conformance checks.",
+      "proposedPortFeatures": {
+        "cache.kv": {
+          "keyEncoding": null,
+          "ttlUnit": null,
+          "atomicOperations": null
+        }
+      }
+    },
+    {
+      "id": "amazon-s3",
+      "name": "Amazon S3",
+      "type": "storage.object",
+      "description": "Managed object storage",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "object.s3"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.aws.amazon.com/AmazonS3/latest/API/Welcome.html",
+      "bindings": {
+        "object.s3": "s3-http"
+      },
+      "capabilities": [
+        "bucket-scope",
+        "object-operations"
+      ],
+      "configSchemaRef": "#/types/storage.object/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "object.s3": {
+          "operations": null,
+          "signing": null,
+          "addressing": null,
+          "consistency": null
+        }
+      }
+    },
+    {
+      "id": "minio",
+      "name": "MinIO",
+      "type": "storage.object",
+      "description": "S3-compatible object storage with a scoped operation subset",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "object.s3"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://min.io/docs/",
+      "bindings": {
+        "object.s3": "s3-http"
+      },
+      "capabilities": [
+        "bucket-scope",
+        "object-operations"
+      ],
+      "configSchemaRef": "#/types/storage.object/configSchema",
+      "execution": "candidate-integration",
+      "compatibilityNote": "Check S3 operation coverage, signing, path style and policy scope. Local image provenance is a separate decision.",
+      "proposedPortFeatures": {
+        "object.s3": {
+          "operations": null,
+          "signing": null,
+          "addressing": null,
+          "consistency": null
+        }
+      }
+    },
+    {
+      "id": "ceph-rgw",
+      "name": "Ceph RGW",
+      "type": "storage.object",
+      "description": "S3-compatible object gateway",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "object.s3"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.ceph.com/en/latest/radosgw/",
+      "bindings": {
+        "object.s3": "s3-http"
+      },
+      "capabilities": [
+        "bucket-scope",
+        "object-operations"
+      ],
+      "configSchemaRef": "#/types/storage.object/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "object.s3": {
+          "operations": null,
+          "signing": null,
+          "addressing": null,
+          "consistency": null
+        }
+      }
+    },
+    {
+      "id": "local-filesystem",
+      "name": "Local filesystem",
+      "type": "storage.files",
+      "description": "Scoped local file access",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "files.access"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://www.kernel.org/doc/html/latest/filesystems/",
+      "bindings": {
+        "files.access": "posix"
+      },
+      "capabilities": [
+        "scoped-paths"
+      ],
+      "configSchemaRef": "#/types/storage.files/configSchema",
+      "execution": "filesystem-or-service",
+      "proposedPortFeatures": {
+        "files.access": {
+          "pathScope": null,
+          "atomicReplace": null,
+          "durability": null
+        }
+      }
+    },
+    {
+      "id": "nfs-volume",
+      "name": "NFS volume",
+      "type": "storage.files",
+      "description": "Network mounted filesystem",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "files.access"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://www.rfc-editor.org/rfc/rfc8881",
+      "bindings": {
+        "files.access": "posix"
+      },
+      "capabilities": [
+        "scoped-paths"
+      ],
+      "configSchemaRef": "#/types/storage.files/configSchema",
+      "execution": "filesystem-or-service",
+      "proposedPortFeatures": {
+        "files.access": {
+          "pathScope": null,
+          "atomicReplace": null,
+          "durability": null
+        }
+      }
+    },
+    {
+      "id": "webdav-service",
+      "name": "WebDAV service",
+      "type": "storage.files",
+      "description": "HTTP file operations",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "files.access"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://www.rfc-editor.org/rfc/rfc4918",
+      "bindings": {
+        "files.access": "webdav-https"
+      },
+      "capabilities": [
+        "scoped-paths"
+      ],
+      "configSchemaRef": "#/types/storage.files/configSchema",
+      "execution": "filesystem-or-service",
+      "proposedPortFeatures": {
+        "files.access": {
+          "pathScope": null,
+          "atomicReplace": null,
+          "durability": null
+        }
+      }
+    },
+    {
+      "id": "rabbitmq",
+      "name": "RabbitMQ",
+      "type": "messaging.queue",
+      "description": "AMQP broker with acknowledgments",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "queue.amqp"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://www.rabbitmq.com/docs",
+      "bindings": {
+        "queue.amqp": "amqp-0-9-1"
+      },
+      "capabilities": [
+        "work-distribution"
+      ],
+      "configSchemaRef": "#/types/messaging.queue/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "queue.amqp": {
+          "ackMode": null,
+          "delivery": null,
+          "ordering": null,
+          "deadLetter": null
+        }
+      }
+    },
+    {
+      "id": "bullmq",
+      "name": "BullMQ",
+      "type": "messaging.queue",
+      "description": "Redis-backed job queue library",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "queue.jobs"
+      ],
+      "requires": [
+        "cache.kv"
+      ],
+      "optionalRequires": [],
+      "reference": "https://docs.bullmq.io/",
+      "bindings": {
+        "queue.jobs": "redis-resp",
+        "cache.kv": "redis-resp"
+      },
+      "capabilities": [
+        "work-distribution"
+      ],
+      "configSchemaRef": "#/types/messaging.queue/configSchema",
+      "execution": "candidate-integration",
+      "compatibilityNote": "Uses Redis and its own job format. A generic cache connection alone does not prove job compatibility.",
+      "proposedPortFeatures": {
+        "queue.jobs": {
+          "envelope": null,
+          "delivery": null,
+          "retryPolicy": null
+        },
+        "cache.kv": {
+          "keyEncoding": null,
+          "ttlUnit": null,
+          "atomicOperations": null
+        }
+      }
+    },
+    {
+      "id": "amazon-sqs-adapter",
+      "name": "Amazon SQS adapter",
+      "type": "messaging.queue",
+      "description": "Proposed adapter for managed queues",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "queue.jobs"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/",
+      "bindings": {
+        "queue.jobs": "sqs-http"
+      },
+      "capabilities": [
+        "work-distribution"
+      ],
+      "configSchemaRef": "#/types/messaging.queue/configSchema",
+      "execution": "candidate-integration",
+      "compatibilityNote": "A proposed bridge profile, not a BullMQ or AMQP wire-compatible broker.",
+      "proposedPortFeatures": {
+        "queue.jobs": {
+          "envelope": null,
+          "delivery": null,
+          "retryPolicy": null
+        }
+      }
+    },
+    {
+      "id": "apache-kafka",
+      "name": "Apache Kafka",
+      "type": "messaging.stream",
+      "description": "Partitioned durable event log",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "stream.kafka"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://kafka.apache.org/documentation/",
+      "bindings": {
+        "stream.kafka": "kafka-wire"
+      },
+      "capabilities": [
+        "partitioned-log"
+      ],
+      "configSchemaRef": "#/types/messaging.stream/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "stream.kafka": {
+          "partitionOrdering": null,
+          "retentionMode": null,
+          "commitMode": null
+        }
+      }
+    },
+    {
+      "id": "redpanda",
+      "name": "Redpanda",
+      "type": "messaging.stream",
+      "description": "Kafka API compatible streaming platform",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "stream.kafka"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.redpanda.com/",
+      "bindings": {
+        "stream.kafka": "kafka-wire"
+      },
+      "capabilities": [
+        "partitioned-log"
+      ],
+      "configSchemaRef": "#/types/messaging.stream/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "stream.kafka": {
+          "partitionOrdering": null,
+          "retentionMode": null,
+          "commitMode": null
+        }
+      }
+    },
+    {
+      "id": "apache-pulsar-kafka-bridge",
+      "name": "Apache Pulsar Kafka bridge",
+      "type": "messaging.stream",
+      "description": "Conditional Kafka protocol bridge requiring verification",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "stream.kafka"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://pulsar.apache.org/docs/",
+      "bindings": {
+        "stream.kafka": "kafka-wire"
+      },
+      "capabilities": [
+        "partitioned-log"
+      ],
+      "configSchemaRef": "#/types/messaging.stream/configSchema",
+      "execution": "candidate-integration",
+      "compatibilityNote": "Requires an explicitly configured Kafka-compatible protocol layer and delivery tests.",
+      "proposedPortFeatures": {
+        "stream.kafka": {
+          "partitionOrdering": null,
+          "retentionMode": null,
+          "commitMode": null
+        }
+      }
+    },
+    {
+      "id": "mosquitto",
+      "name": "Mosquitto",
+      "type": "messaging.pubsub",
+      "description": "MQTT broker",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "pubsub.mqtt"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://mosquitto.org/documentation/",
+      "bindings": {
+        "pubsub.mqtt": "mqtt"
+      },
+      "capabilities": [
+        "topic-delivery"
+      ],
+      "configSchemaRef": "#/types/messaging.pubsub/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "pubsub.mqtt": {
+          "protocolVersion": null,
+          "qos": null,
+          "retained": null
+        }
+      }
+    },
+    {
+      "id": "emqx",
+      "name": "EMQX",
+      "type": "messaging.pubsub",
+      "description": "MQTT messaging platform",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "pubsub.mqtt"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.emqx.com/",
+      "bindings": {
+        "pubsub.mqtt": "mqtt"
+      },
+      "capabilities": [
+        "topic-delivery"
+      ],
+      "configSchemaRef": "#/types/messaging.pubsub/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "pubsub.mqtt": {
+          "protocolVersion": null,
+          "qos": null,
+          "retained": null
+        }
+      }
+    },
+    {
+      "id": "hivemq",
+      "name": "HiveMQ",
+      "type": "messaging.pubsub",
+      "description": "MQTT broker with configurable QoS",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "pubsub.mqtt"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.hivemq.com/",
+      "bindings": {
+        "pubsub.mqtt": "mqtt"
+      },
+      "capabilities": [
+        "topic-delivery"
+      ],
+      "configSchemaRef": "#/types/messaging.pubsub/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "pubsub.mqtt": {
+          "protocolVersion": null,
+          "qos": null,
+          "retained": null
+        }
+      }
+    },
+    {
+      "id": "nestjs-api-template",
+      "name": "NestJS API template",
+      "type": "service.http",
+      "description": "Node backend template with configurable dependencies",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "http.openapi"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "sql.postgres",
+        "sql.mysql",
+        "cache.kv",
+        "object.s3",
+        "policy.check"
+      ],
+      "reference": "https://docs.nestjs.com/",
+      "bindings": {
+        "http.openapi": "https",
+        "identity.jwt": "in-process",
+        "sql.postgres": "postgres-wire",
+        "sql.mysql": "mysql-wire",
+        "cache.kv": "redis-resp",
+        "object.s3": "s3-http",
+        "policy.check": "in-process"
+      },
+      "capabilities": [
+        "http-operations"
+      ],
+      "configSchemaRef": "#/types/service.http/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        },
+        "identity.jwt": {
+          "tokenPurpose": "access",
+          "issuerId": null,
+          "audiences": null
+        },
+        "sql.postgres": {
+          "dialect": "postgresql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        },
+        "sql.mysql": {
+          "dialect": "mysql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        },
+        "cache.kv": {
+          "keyEncoding": null,
+          "ttlUnit": null,
+          "atomicOperations": null
+        },
+        "object.s3": {
+          "operations": null,
+          "signing": null,
+          "addressing": null,
+          "consistency": null
+        },
+        "policy.check": {
+          "policyLanguage": null,
+          "defaultDeny": null
+        }
+      },
+      "conditionalRequires": [
+        {
+          "when": {
+            "configKey": "authEnabled",
+            "equals": true,
+            "defaultWhenAbsent": true
+          },
+          "ports": [
+            "identity.jwt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fastapi-template",
+      "name": "FastAPI template",
+      "type": "service.http",
+      "description": "Python HTTP API template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "http.openapi"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "sql.postgres",
+        "data.document",
+        "cache.kv",
+        "policy.check"
+      ],
+      "reference": "https://fastapi.tiangolo.com/",
+      "bindings": {
+        "http.openapi": "https",
+        "identity.jwt": "in-process",
+        "sql.postgres": "postgres-wire",
+        "data.document": "mongodb-wire",
+        "cache.kv": "redis-resp",
+        "policy.check": "in-process"
+      },
+      "capabilities": [
+        "http-operations"
+      ],
+      "configSchemaRef": "#/types/service.http/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        },
+        "identity.jwt": {
+          "tokenPurpose": "access",
+          "issuerId": null,
+          "audiences": null
+        },
+        "sql.postgres": {
+          "dialect": "postgresql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        },
+        "data.document": {
+          "queryDialect": null,
+          "transactions": null,
+          "consistency": null
+        },
+        "cache.kv": {
+          "keyEncoding": null,
+          "ttlUnit": null,
+          "atomicOperations": null
+        },
+        "policy.check": {
+          "policyLanguage": null,
+          "defaultDeny": null
+        }
+      },
+      "conditionalRequires": [
+        {
+          "when": {
+            "configKey": "authEnabled",
+            "equals": true,
+            "defaultWhenAbsent": true
+          },
+          "ports": [
+            "identity.jwt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "asp-net-core-api-template",
+      "name": "ASP.NET Core API template",
+      "type": "service.http",
+      "description": ".NET HTTP API template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "http.openapi"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "sql.postgres",
+        "sql.mysql",
+        "cache.kv",
+        "policy.check"
+      ],
+      "reference": "https://learn.microsoft.com/aspnet/core/",
+      "bindings": {
+        "http.openapi": "https",
+        "identity.jwt": "in-process",
+        "sql.postgres": "postgres-wire",
+        "sql.mysql": "mysql-wire",
+        "cache.kv": "redis-resp",
+        "policy.check": "in-process"
+      },
+      "capabilities": [
+        "http-operations"
+      ],
+      "configSchemaRef": "#/types/service.http/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        },
+        "identity.jwt": {
+          "tokenPurpose": "access",
+          "issuerId": null,
+          "audiences": null
+        },
+        "sql.postgres": {
+          "dialect": "postgresql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        },
+        "sql.mysql": {
+          "dialect": "mysql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        },
+        "cache.kv": {
+          "keyEncoding": null,
+          "ttlUnit": null,
+          "atomicOperations": null
+        },
+        "policy.check": {
+          "policyLanguage": null,
+          "defaultDeny": null
+        }
+      },
+      "conditionalRequires": [
+        {
+          "when": {
+            "configKey": "authEnabled",
+            "equals": true,
+            "defaultWhenAbsent": true
+          },
+          "ports": [
+            "identity.jwt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spring-boot-api-template",
+      "name": "Spring Boot API template",
+      "type": "service.http",
+      "description": "Java HTTP API template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "http.openapi"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "sql.postgres",
+        "sql.mysql",
+        "data.document",
+        "policy.check"
+      ],
+      "reference": "https://spring.io/projects/spring-boot",
+      "bindings": {
+        "http.openapi": "https",
+        "identity.jwt": "in-process",
+        "sql.postgres": "postgres-wire",
+        "sql.mysql": "mysql-wire",
+        "data.document": "mongodb-wire",
+        "policy.check": "in-process"
+      },
+      "capabilities": [
+        "http-operations"
+      ],
+      "configSchemaRef": "#/types/service.http/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        },
+        "identity.jwt": {
+          "tokenPurpose": "access",
+          "issuerId": null,
+          "audiences": null
+        },
+        "sql.postgres": {
+          "dialect": "postgresql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        },
+        "sql.mysql": {
+          "dialect": "mysql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        },
+        "data.document": {
+          "queryDialect": null,
+          "transactions": null,
+          "consistency": null
+        },
+        "policy.check": {
+          "policyLanguage": null,
+          "defaultDeny": null
+        }
+      },
+      "conditionalRequires": [
+        {
+          "when": {
+            "configKey": "authEnabled",
+            "equals": true,
+            "defaultWhenAbsent": true
+          },
+          "ports": [
+            "identity.jwt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "go-http-api-template",
+      "name": "Go HTTP API template",
+      "type": "service.http",
+      "description": "Go HTTP API template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "http.openapi"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "sql.postgres",
+        "sql.mysql",
+        "policy.check"
+      ],
+      "reference": "https://go.dev/doc/",
+      "bindings": {
+        "http.openapi": "https",
+        "identity.jwt": "in-process",
+        "sql.postgres": "postgres-wire",
+        "sql.mysql": "mysql-wire",
+        "policy.check": "in-process"
+      },
+      "capabilities": [
+        "http-operations"
+      ],
+      "configSchemaRef": "#/types/service.http/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        },
+        "identity.jwt": {
+          "tokenPurpose": "access",
+          "issuerId": null,
+          "audiences": null
+        },
+        "sql.postgres": {
+          "dialect": "postgresql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        },
+        "sql.mysql": {
+          "dialect": "mysql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        },
+        "policy.check": {
+          "policyLanguage": null,
+          "defaultDeny": null
+        }
+      },
+      "conditionalRequires": [
+        {
+          "when": {
+            "configKey": "authEnabled",
+            "equals": true,
+            "defaultWhenAbsent": true
+          },
+          "ports": [
+            "identity.jwt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "go-grpc-template",
+      "name": "Go gRPC template",
+      "type": "service.grpc",
+      "description": "Go RPC service template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "rpc.grpc"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "identity.jwt",
+        "sql.postgres"
+      ],
+      "reference": "https://grpc.io/docs/languages/go/",
+      "bindings": {
+        "rpc.grpc": "grpc-http2",
+        "identity.jwt": "in-process",
+        "sql.postgres": "postgres-wire"
+      },
+      "capabilities": [
+        "protobuf-rpc"
+      ],
+      "configSchemaRef": "#/types/service.grpc/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "rpc.grpc": {
+          "methods": null,
+          "tls": null
+        },
+        "identity.jwt": {
+          "tokenPurpose": "access",
+          "issuerId": null,
+          "audiences": null
+        },
+        "sql.postgres": {
+          "dialect": "postgresql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        }
+      }
+    },
+    {
+      "id": "node-grpc-template",
+      "name": "Node gRPC template",
+      "type": "service.grpc",
+      "description": "Node RPC service template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "rpc.grpc"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "identity.jwt",
+        "sql.postgres"
+      ],
+      "reference": "https://grpc.io/docs/languages/node/",
+      "bindings": {
+        "rpc.grpc": "grpc-http2",
+        "identity.jwt": "in-process",
+        "sql.postgres": "postgres-wire"
+      },
+      "capabilities": [
+        "protobuf-rpc"
+      ],
+      "configSchemaRef": "#/types/service.grpc/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "rpc.grpc": {
+          "methods": null,
+          "tls": null
+        },
+        "identity.jwt": {
+          "tokenPurpose": "access",
+          "issuerId": null,
+          "audiences": null
+        },
+        "sql.postgres": {
+          "dialect": "postgresql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        }
+      }
+    },
+    {
+      "id": "python-grpc-template",
+      "name": "Python gRPC template",
+      "type": "service.grpc",
+      "description": "Python RPC service template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "rpc.grpc"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "identity.jwt",
+        "sql.postgres"
+      ],
+      "reference": "https://grpc.io/docs/languages/python/",
+      "bindings": {
+        "rpc.grpc": "grpc-http2",
+        "identity.jwt": "in-process",
+        "sql.postgres": "postgres-wire"
+      },
+      "capabilities": [
+        "protobuf-rpc"
+      ],
+      "configSchemaRef": "#/types/service.grpc/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "rpc.grpc": {
+          "methods": null,
+          "tls": null
+        },
+        "identity.jwt": {
+          "tokenPurpose": "access",
+          "issuerId": null,
+          "audiences": null
+        },
+        "sql.postgres": {
+          "dialect": "postgresql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        }
+      }
+    },
+    {
+      "id": "next-js-frontend-template",
+      "name": "Next.js frontend template",
+      "type": "ui.web",
+      "description": "React web application with HTTP API bindings",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "ui.web"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "identity.oidc"
+      ],
+      "reference": "https://nextjs.org/docs",
+      "bindings": {
+        "ui.web": "https",
+        "http.openapi": "https",
+        "identity.oidc": "https",
+        "graphql.api": "https"
+      },
+      "capabilities": [
+        "browser-ui"
+      ],
+      "configSchemaRef": "#/types/ui.web/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "ui.web": {
+          "platform": null
+        },
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        },
+        "identity.oidc": {
+          "issuerId": null,
+          "audiences": null,
+          "flows": null
+        },
+        "graphql.api": {
+          "operations": null,
+          "auth": null
+        }
+      },
+      "conditionalRequires": [
+        {
+          "when": {
+            "configKey": "apiStyle",
+            "equals": "http",
+            "defaultWhenAbsent": true
+          },
+          "ports": [
+            "http.openapi"
+          ]
+        },
+        {
+          "when": {
+            "configKey": "apiStyle",
+            "equals": "graphql",
+            "defaultWhenAbsent": false
+          },
+          "ports": [
+            "graphql.api"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "react-vite-template",
+      "name": "React Vite template",
+      "type": "ui.web",
+      "description": "Client-side web application template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "ui.web"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "identity.oidc"
+      ],
+      "reference": "https://vite.dev/guide/",
+      "bindings": {
+        "ui.web": "https",
+        "http.openapi": "https",
+        "identity.oidc": "https",
+        "graphql.api": "https"
+      },
+      "capabilities": [
+        "browser-ui"
+      ],
+      "configSchemaRef": "#/types/ui.web/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "ui.web": {
+          "platform": null
+        },
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        },
+        "identity.oidc": {
+          "issuerId": null,
+          "audiences": null,
+          "flows": null
+        },
+        "graphql.api": {
+          "operations": null,
+          "auth": null
+        }
+      },
+      "conditionalRequires": [
+        {
+          "when": {
+            "configKey": "apiStyle",
+            "equals": "http",
+            "defaultWhenAbsent": true
+          },
+          "ports": [
+            "http.openapi"
+          ]
+        },
+        {
+          "when": {
+            "configKey": "apiStyle",
+            "equals": "graphql",
+            "defaultWhenAbsent": false
+          },
+          "ports": [
+            "graphql.api"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "angular-template",
+      "name": "Angular template",
+      "type": "ui.web",
+      "description": "Angular web application template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "ui.web"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "identity.oidc"
+      ],
+      "reference": "https://angular.dev/overview",
+      "bindings": {
+        "ui.web": "https",
+        "http.openapi": "https",
+        "identity.oidc": "https",
+        "graphql.api": "https"
+      },
+      "capabilities": [
+        "browser-ui"
+      ],
+      "configSchemaRef": "#/types/ui.web/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "ui.web": {
+          "platform": null
+        },
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        },
+        "identity.oidc": {
+          "issuerId": null,
+          "audiences": null,
+          "flows": null
+        },
+        "graphql.api": {
+          "operations": null,
+          "auth": null
+        }
+      },
+      "conditionalRequires": [
+        {
+          "when": {
+            "configKey": "apiStyle",
+            "equals": "http",
+            "defaultWhenAbsent": true
+          },
+          "ports": [
+            "http.openapi"
+          ]
+        },
+        {
+          "when": {
+            "configKey": "apiStyle",
+            "equals": "graphql",
+            "defaultWhenAbsent": false
+          },
+          "ports": [
+            "graphql.api"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "keycloak",
+      "name": "Keycloak",
+      "type": "identity",
+      "description": "Identity provider",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "identity.oidc"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://www.keycloak.org/documentation",
+      "bindings": {
+        "identity.oidc": "https"
+      },
+      "capabilities": [
+        "identity"
+      ],
+      "configSchemaRef": "#/types/identity/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "identity.oidc": {
+          "issuerId": null,
+          "audiences": null,
+          "flows": null
+        }
+      }
+    },
+    {
+      "id": "auth0",
+      "name": "Auth0",
+      "type": "identity",
+      "description": "Managed identity provider",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "identity.oidc"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://auth0.com/docs",
+      "bindings": {
+        "identity.oidc": "https"
+      },
+      "capabilities": [
+        "identity"
+      ],
+      "configSchemaRef": "#/types/identity/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "identity.oidc": {
+          "issuerId": null,
+          "audiences": null,
+          "flows": null
+        }
+      }
+    },
+    {
+      "id": "microsoft-entra-id",
+      "name": "Microsoft Entra ID",
+      "type": "identity",
+      "description": "Identity provider with OIDC configuration",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "identity.oidc"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://learn.microsoft.com/entra/identity/",
+      "bindings": {
+        "identity.oidc": "https"
+      },
+      "capabilities": [
+        "identity"
+      ],
+      "configSchemaRef": "#/types/identity/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "identity.oidc": {
+          "issuerId": null,
+          "audiences": null,
+          "flows": null
+        }
+      }
+    },
+    {
+      "id": "jwt-verifier-template",
+      "name": "JWT verifier template",
+      "type": "identity",
+      "description": "Access token verifier with issuer and audience validation",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "identity.jwt"
+      ],
+      "requires": [
+        "identity.oidc"
+      ],
+      "optionalRequires": [],
+      "reference": "https://www.rfc-editor.org/rfc/rfc9068",
+      "bindings": {
+        "identity.jwt": "in-process",
+        "identity.oidc": "https"
+      },
+      "capabilities": [
+        "identity"
+      ],
+      "configSchemaRef": "#/types/identity/configSchema",
+      "execution": "template",
+      "compatibilityNote": "This template uses OIDC discovery. Other trusted JWT issuers need separately defined key discovery.",
+      "proposedPortFeatures": {
+        "identity.jwt": {
+          "tokenPurpose": "access",
+          "issuerId": null,
+          "audiences": null
+        },
+        "identity.oidc": {
+          "issuerId": null,
+          "audiences": null,
+          "flows": null
+        }
+      }
+    },
+    {
+      "id": "open-policy-agent",
+      "name": "Open Policy Agent",
+      "type": "authorization",
+      "description": "External policy evaluation service",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "policy.check"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://www.openpolicyagent.org/docs/",
+      "bindings": {
+        "policy.check": "in-process"
+      },
+      "capabilities": [
+        "policy-evaluation"
+      ],
+      "configSchemaRef": "#/types/authorization/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "policy.check": {
+          "policyLanguage": null,
+          "defaultDeny": null
+        }
+      }
+    },
+    {
+      "id": "cedar-policy-evaluator",
+      "name": "Cedar policy evaluator",
+      "type": "authorization",
+      "description": "Policy evaluation with explicit entities and context",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "policy.check"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.cedarpolicy.com/",
+      "bindings": {
+        "policy.check": "in-process"
+      },
+      "capabilities": [
+        "policy-evaluation"
+      ],
+      "configSchemaRef": "#/types/authorization/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "policy.check": {
+          "policyLanguage": null,
+          "defaultDeny": null
+        }
+      }
+    },
+    {
+      "id": "casbin-policy-adapter",
+      "name": "Casbin policy adapter",
+      "type": "authorization",
+      "description": "In-process access policy evaluation",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "policy.check"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://casbin.org/docs/overview/",
+      "bindings": {
+        "policy.check": "in-process"
+      },
+      "capabilities": [
+        "policy-evaluation"
+      ],
+      "configSchemaRef": "#/types/authorization/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "policy.check": {
+          "policyLanguage": null,
+          "defaultDeny": null
+        }
+      }
+    },
+    {
+      "id": "envoy-ingress",
+      "name": "Envoy ingress",
+      "type": "gateway",
+      "description": "Proxy and ingress routing",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "http.ingress"
+      ],
+      "requires": [
+        "http.openapi"
+      ],
+      "optionalRequires": [],
+      "reference": "https://www.envoyproxy.io/docs/",
+      "bindings": {
+        "http.ingress": "https",
+        "http.openapi": "https"
+      },
+      "capabilities": [
+        "routing"
+      ],
+      "configSchemaRef": "#/types/gateway/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "http.ingress": {
+          "tls": null,
+          "routingModes": null
+        },
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        }
+      }
+    },
+    {
+      "id": "nginx-gateway",
+      "name": "NGINX gateway",
+      "type": "gateway",
+      "description": "HTTP reverse proxy",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "http.ingress"
+      ],
+      "requires": [
+        "http.openapi"
+      ],
+      "optionalRequires": [],
+      "reference": "https://nginx.org/en/docs/",
+      "bindings": {
+        "http.ingress": "https",
+        "http.openapi": "https"
+      },
+      "capabilities": [
+        "routing"
+      ],
+      "configSchemaRef": "#/types/gateway/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "http.ingress": {
+          "tls": null,
+          "routingModes": null
+        },
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        }
+      }
+    },
+    {
+      "id": "kong-gateway",
+      "name": "Kong gateway",
+      "type": "gateway",
+      "description": "API gateway",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "http.ingress"
+      ],
+      "requires": [
+        "http.openapi"
+      ],
+      "optionalRequires": [],
+      "reference": "https://developer.konghq.com/",
+      "bindings": {
+        "http.ingress": "https",
+        "http.openapi": "https"
+      },
+      "capabilities": [
+        "routing"
+      ],
+      "configSchemaRef": "#/types/gateway/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "http.ingress": {
+          "tls": null,
+          "routingModes": null
+        },
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        }
+      }
+    },
+    {
+      "id": "bullmq-worker",
+      "name": "BullMQ worker",
+      "type": "worker",
+      "description": "Redis-backed job processor",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "jobs.execute"
+      ],
+      "requires": [
+        "queue.jobs"
+      ],
+      "optionalRequires": [],
+      "reference": "https://docs.bullmq.io/guide/workers",
+      "bindings": {
+        "jobs.execute": "in-process",
+        "queue.jobs": "redis-resp"
+      },
+      "capabilities": [
+        "job-execution"
+      ],
+      "configSchemaRef": "#/types/worker/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "jobs.execute": {
+          "jobTypes": null,
+          "cancellation": null
+        },
+        "queue.jobs": {
+          "envelope": null,
+          "delivery": null,
+          "retryPolicy": null
+        }
+      }
+    },
+    {
+      "id": "rabbitmq-worker-template",
+      "name": "RabbitMQ worker template",
+      "type": "worker",
+      "description": "AMQP message consumer",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "jobs.execute"
+      ],
+      "requires": [
+        "queue.amqp"
+      ],
+      "optionalRequires": [],
+      "reference": "https://www.rabbitmq.com/docs/consumers",
+      "bindings": {
+        "jobs.execute": "in-process",
+        "queue.amqp": "amqp-0-9-1"
+      },
+      "capabilities": [
+        "job-execution"
+      ],
+      "configSchemaRef": "#/types/worker/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "jobs.execute": {
+          "jobTypes": null,
+          "cancellation": null
+        },
+        "queue.amqp": {
+          "ackMode": null,
+          "delivery": null,
+          "ordering": null,
+          "deadLetter": null
+        }
+      }
+    },
+    {
+      "id": "node-worker-template",
+      "name": "Node worker template",
+      "type": "worker",
+      "description": "In-process job execution template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "jobs.execute"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://nodejs.org/api/worker_threads.html",
+      "bindings": {
+        "jobs.execute": "in-process"
+      },
+      "capabilities": [
+        "job-execution"
+      ],
+      "configSchemaRef": "#/types/worker/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "jobs.execute": {
+          "jobTypes": null,
+          "cancellation": null
+        }
+      }
+    },
+    {
+      "id": "kubernetes-cronjob",
+      "name": "Kubernetes CronJob",
+      "type": "scheduler",
+      "description": "Cluster scheduled jobs",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "schedule.trigger"
+      ],
+      "requires": [
+        "runtime.oci"
+      ],
+      "optionalRequires": [],
+      "reference": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
+      "bindings": {
+        "schedule.trigger": "in-process",
+        "runtime.oci": "docker-engine-api"
+      },
+      "capabilities": [
+        "scheduled-triggers"
+      ],
+      "configSchemaRef": "#/types/scheduler/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "schedule.trigger": {
+          "timezone": null,
+          "overlapPolicy": null,
+          "missedRunPolicy": null
+        },
+        "runtime.oci": {
+          "platforms": null,
+          "networkIsolation": null,
+          "resourceLimits": null
+        }
+      }
+    },
+    {
+      "id": "bullmq-scheduler",
+      "name": "BullMQ scheduler",
+      "type": "scheduler",
+      "description": "Queue-backed scheduled jobs",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "schedule.trigger"
+      ],
+      "requires": [
+        "queue.jobs"
+      ],
+      "optionalRequires": [],
+      "reference": "https://docs.bullmq.io/",
+      "bindings": {
+        "schedule.trigger": "in-process",
+        "queue.jobs": "redis-resp"
+      },
+      "capabilities": [
+        "scheduled-triggers"
+      ],
+      "configSchemaRef": "#/types/scheduler/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "schedule.trigger": {
+          "timezone": null,
+          "overlapPolicy": null,
+          "missedRunPolicy": null
+        },
+        "queue.jobs": {
+          "envelope": null,
+          "delivery": null,
+          "retryPolicy": null
+        }
+      }
+    },
+    {
+      "id": "temporal-schedules",
+      "name": "Temporal schedules",
+      "type": "scheduler",
+      "description": "Scheduled workflow starts",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "schedule.trigger"
+      ],
+      "requires": [
+        "workflow.run"
+      ],
+      "optionalRequires": [],
+      "reference": "https://docs.temporal.io/schedule",
+      "bindings": {
+        "schedule.trigger": "in-process",
+        "workflow.run": "in-process"
+      },
+      "capabilities": [
+        "scheduled-triggers"
+      ],
+      "configSchemaRef": "#/types/scheduler/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "schedule.trigger": {
+          "timezone": null,
+          "overlapPolicy": null,
+          "missedRunPolicy": null
+        },
+        "workflow.run": {
+          "definitionFormat": null,
+          "retrySemantics": null,
+          "compensation": null
+        }
+      }
+    },
+    {
+      "id": "temporal-worker",
+      "name": "Temporal worker",
+      "type": "workflow",
+      "description": "Durable workflow orchestration",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "workflow.run"
+      ],
+      "requires": [
+        "jobs.execute"
+      ],
+      "optionalRequires": [],
+      "reference": "https://docs.temporal.io/",
+      "bindings": {
+        "workflow.run": "in-process",
+        "jobs.execute": "in-process"
+      },
+      "capabilities": [
+        "workflow-execution"
+      ],
+      "configSchemaRef": "#/types/workflow/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "workflow.run": {
+          "definitionFormat": null,
+          "retrySemantics": null,
+          "compensation": null
+        },
+        "jobs.execute": {
+          "jobTypes": null,
+          "cancellation": null
+        }
+      }
+    },
+    {
+      "id": "camunda-workflow",
+      "name": "Camunda workflow",
+      "type": "workflow",
+      "description": "BPMN process orchestration",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "workflow.run"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "http.openapi"
+      ],
+      "reference": "https://docs.camunda.io/",
+      "bindings": {
+        "workflow.run": "in-process",
+        "http.openapi": "https"
+      },
+      "capabilities": [
+        "workflow-execution"
+      ],
+      "configSchemaRef": "#/types/workflow/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "workflow.run": {
+          "definitionFormat": null,
+          "retrySemantics": null,
+          "compensation": null
+        },
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        }
+      }
+    },
+    {
+      "id": "argo-workflows",
+      "name": "Argo Workflows",
+      "type": "workflow",
+      "description": "Kubernetes workflow execution",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "workflow.run"
+      ],
+      "requires": [
+        "runtime.oci"
+      ],
+      "optionalRequires": [],
+      "reference": "https://argo-workflows.readthedocs.io/",
+      "bindings": {
+        "workflow.run": "in-process",
+        "runtime.oci": "docker-engine-api"
+      },
+      "capabilities": [
+        "workflow-execution"
+      ],
+      "configSchemaRef": "#/types/workflow/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "workflow.run": {
+          "definitionFormat": null,
+          "retrySemantics": null,
+          "compensation": null
+        },
+        "runtime.oci": {
+          "platforms": null,
+          "networkIsolation": null,
+          "resourceLimits": null
+        }
+      }
+    },
+    {
+      "id": "amazon-ses",
+      "name": "Amazon SES",
+      "type": "notification",
+      "description": "Email delivery service",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "notify.email"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.aws.amazon.com/ses/",
+      "bindings": {
+        "notify.email": "https"
+      },
+      "capabilities": [
+        "message-delivery"
+      ],
+      "configSchemaRef": "#/types/notification/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "notify.email": {
+          "deliveryMode": null,
+          "idempotency": null
+        }
+      }
+    },
+    {
+      "id": "sendgrid",
+      "name": "SendGrid",
+      "type": "notification",
+      "description": "Email delivery API",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "notify.email"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://www.twilio.com/docs/sendgrid",
+      "bindings": {
+        "notify.email": "https"
+      },
+      "capabilities": [
+        "message-delivery"
+      ],
+      "configSchemaRef": "#/types/notification/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "notify.email": {
+          "deliveryMode": null,
+          "idempotency": null
+        }
+      }
+    },
+    {
+      "id": "twilio-sms",
+      "name": "Twilio SMS",
+      "type": "notification",
+      "description": "SMS delivery API",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "notify.sms"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://www.twilio.com/docs/sms",
+      "bindings": {
+        "notify.sms": "https"
+      },
+      "capabilities": [
+        "message-delivery"
+      ],
+      "configSchemaRef": "#/types/notification/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "notify.sms": {
+          "deliveryMode": null,
+          "idempotency": null
+        }
+      }
+    },
+    {
+      "id": "firebase-cloud-messaging",
+      "name": "Firebase Cloud Messaging",
+      "type": "notification",
+      "description": "Push notification delivery",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "notify.push"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://firebase.google.com/docs/cloud-messaging",
+      "bindings": {
+        "notify.push": "https"
+      },
+      "capabilities": [
+        "message-delivery"
+      ],
+      "configSchemaRef": "#/types/notification/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "notify.push": {
+          "deviceTokenType": null
+        }
+      }
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe",
+      "type": "payment",
+      "description": "Payment API and signed events",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "payments.checkout",
+        "payments.events"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.stripe.com/",
+      "bindings": {
+        "payments.checkout": "https",
+        "payments.events": "https"
+      },
+      "capabilities": [
+        "payment-events"
+      ],
+      "configSchemaRef": "#/types/payment/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "payments.checkout": {
+          "currencyCodes": null,
+          "idempotency": null
+        },
+        "payments.events": {
+          "signatureScheme": null,
+          "replayProtection": null
+        }
+      }
+    },
+    {
+      "id": "adyen",
+      "name": "Adyen",
+      "type": "payment",
+      "description": "Payment processing and notifications",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "payments.checkout",
+        "payments.events"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.adyen.com/",
+      "bindings": {
+        "payments.checkout": "https",
+        "payments.events": "https"
+      },
+      "capabilities": [
+        "payment-events"
+      ],
+      "configSchemaRef": "#/types/payment/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "payments.checkout": {
+          "currencyCodes": null,
+          "idempotency": null
+        },
+        "payments.events": {
+          "signatureScheme": null,
+          "replayProtection": null
+        }
+      }
+    },
+    {
+      "id": "paypal",
+      "name": "PayPal",
+      "type": "payment",
+      "description": "Payment APIs and webhooks",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "payments.checkout",
+        "payments.events"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://developer.paypal.com/docs/",
+      "bindings": {
+        "payments.checkout": "https",
+        "payments.events": "https"
+      },
+      "capabilities": [
+        "payment-events"
+      ],
+      "configSchemaRef": "#/types/payment/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "payments.checkout": {
+          "currencyCodes": null,
+          "idempotency": null
+        },
+        "payments.events": {
+          "signatureScheme": null,
+          "replayProtection": null
+        }
+      }
+    },
+    {
+      "id": "sharp-image-processor",
+      "name": "Sharp image processor",
+      "type": "processing",
+      "description": "Node image transformations",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "media.process"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://sharp.pixelplumbing.com/",
+      "bindings": {
+        "media.process": "in-process"
+      },
+      "capabilities": [
+        "bounded-transform"
+      ],
+      "configSchemaRef": "#/types/processing/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "media.process": {
+          "inputFormats": null,
+          "outputFormats": null,
+          "maxInputBytes": null
+        }
+      }
+    },
+    {
+      "id": "ffmpeg-processor",
+      "name": "FFmpeg processor",
+      "type": "processing",
+      "description": "Audio and video processing",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "media.process"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://ffmpeg.org/documentation.html",
+      "bindings": {
+        "media.process": "in-process"
+      },
+      "capabilities": [
+        "bounded-transform"
+      ],
+      "configSchemaRef": "#/types/processing/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "media.process": {
+          "inputFormats": null,
+          "outputFormats": null,
+          "maxInputBytes": null
+        }
+      }
+    },
+    {
+      "id": "libreoffice-converter",
+      "name": "LibreOffice converter",
+      "type": "processing",
+      "description": "Document conversion template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "media.process"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://www.libreoffice.org/",
+      "bindings": {
+        "media.process": "in-process"
+      },
+      "capabilities": [
+        "bounded-transform"
+      ],
+      "configSchemaRef": "#/types/processing/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "media.process": {
+          "inputFormats": null,
+          "outputFormats": null,
+          "maxInputBytes": null
+        }
+      }
+    },
+    {
+      "id": "duckdb-analytical-engine",
+      "name": "DuckDB analytical engine",
+      "type": "analytics",
+      "description": "Embedded analytical SQL",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "analytics.query"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://duckdb.org/docs/",
+      "bindings": {
+        "analytics.query": "duckdb-embedded"
+      },
+      "capabilities": [
+        "analytical-query"
+      ],
+      "configSchemaRef": "#/types/analytics/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "analytics.query": {
+          "dialect": null,
+          "readOnly": null
+        }
+      }
+    },
+    {
+      "id": "clickhouse",
+      "name": "ClickHouse",
+      "type": "analytics",
+      "description": "Column-oriented analytics",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "analytics.query"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://clickhouse.com/docs/",
+      "bindings": {
+        "analytics.query": "https"
+      },
+      "capabilities": [
+        "analytical-query"
+      ],
+      "configSchemaRef": "#/types/analytics/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "analytics.query": {
+          "dialect": null,
+          "readOnly": null
+        }
+      }
+    },
+    {
+      "id": "trino",
+      "name": "Trino",
+      "type": "analytics",
+      "description": "Distributed analytical SQL",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "analytics.query"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://trino.io/docs/current/",
+      "bindings": {
+        "analytics.query": "https"
+      },
+      "capabilities": [
+        "analytical-query"
+      ],
+      "configSchemaRef": "#/types/analytics/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "analytics.query": {
+          "dialect": null,
+          "readOnly": null
+        }
+      }
+    },
+    {
+      "id": "openai-model-api",
+      "name": "OpenAI model API",
+      "type": "ai",
+      "description": "Hosted model inference and embeddings",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "ai.inference",
+        "ai.embedding"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://platform.openai.com/docs/",
+      "bindings": {
+        "ai.inference": "https",
+        "ai.embedding": "https"
+      },
+      "capabilities": [
+        "model-service"
+      ],
+      "configSchemaRef": "#/types/ai/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "ai.inference": {
+          "modelId": null,
+          "inputFormats": null
+        },
+        "ai.embedding": {
+          "modelId": null,
+          "dimensions": null,
+          "normalization": null
+        }
+      }
+    },
+    {
+      "id": "ollama-model-server",
+      "name": "Ollama model server",
+      "type": "ai",
+      "description": "Local model serving with model-dependent support",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "ai.inference",
+        "ai.embedding"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.ollama.com/",
+      "bindings": {
+        "ai.inference": "https",
+        "ai.embedding": "https"
+      },
+      "capabilities": [
+        "model-service"
+      ],
+      "configSchemaRef": "#/types/ai/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "ai.inference": {
+          "modelId": null,
+          "inputFormats": null
+        },
+        "ai.embedding": {
+          "modelId": null,
+          "dimensions": null,
+          "normalization": null
+        }
+      }
+    },
+    {
+      "id": "hugging-face-inference",
+      "name": "Hugging Face inference",
+      "type": "ai",
+      "description": "Hosted or local model inference",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "ai.inference"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://huggingface.co/docs",
+      "bindings": {
+        "ai.inference": "https"
+      },
+      "capabilities": [
+        "model-service"
+      ],
+      "configSchemaRef": "#/types/ai/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "ai.inference": {
+          "modelId": null,
+          "inputFormats": null
+        }
+      }
+    },
+    {
+      "id": "opentelemetry-collector",
+      "name": "OpenTelemetry Collector",
+      "type": "observability",
+      "description": "Telemetry collection and export",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "telemetry.logs",
+        "telemetry.metrics",
+        "telemetry.traces"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://opentelemetry.io/docs/collector/",
+      "bindings": {
+        "telemetry.logs": "otlp-grpc",
+        "telemetry.metrics": "otlp-grpc",
+        "telemetry.traces": "otlp-grpc"
+      },
+      "capabilities": [
+        "telemetry"
+      ],
+      "configSchemaRef": "#/types/observability/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "telemetry.logs": {
+          "encoding": null,
+          "redaction": null
+        },
+        "telemetry.metrics": {
+          "temporality": null,
+          "units": null
+        },
+        "telemetry.traces": {
+          "propagation": null
+        }
+      }
+    },
+    {
+      "id": "prometheus-exporter",
+      "name": "Prometheus exporter",
+      "type": "observability",
+      "description": "Metrics exposition and collection",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "telemetry.metrics"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://prometheus.io/docs/",
+      "bindings": {
+        "telemetry.metrics": "prometheus"
+      },
+      "capabilities": [
+        "telemetry"
+      ],
+      "configSchemaRef": "#/types/observability/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "telemetry.metrics": {
+          "temporality": null,
+          "units": null
+        }
+      }
+    },
+    {
+      "id": "grafana-loki-exporter",
+      "name": "Grafana Loki exporter",
+      "type": "observability",
+      "description": "Log collection integration",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "telemetry.logs"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://grafana.com/docs/loki/latest/",
+      "bindings": {
+        "telemetry.logs": "loki-http"
+      },
+      "capabilities": [
+        "telemetry"
+      ],
+      "configSchemaRef": "#/types/observability/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "telemetry.logs": {
+          "encoding": null,
+          "redaction": null
+        }
+      }
+    },
+    {
+      "id": "jaeger-exporter",
+      "name": "Jaeger exporter",
+      "type": "observability",
+      "description": "Trace collection integration",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "telemetry.traces"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://www.jaegertracing.io/docs/",
+      "bindings": {
+        "telemetry.traces": "jaeger-otlp"
+      },
+      "capabilities": [
+        "telemetry"
+      ],
+      "configSchemaRef": "#/types/observability/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "telemetry.traces": {
+          "propagation": null
+        }
+      }
+    },
+    {
+      "id": "hashicorp-vault",
+      "name": "HashiCorp Vault",
+      "type": "secrets",
+      "description": "Secret management service",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "secrets.read"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://developer.hashicorp.com/vault/docs",
+      "bindings": {
+        "secrets.read": "https"
+      },
+      "capabilities": [
+        "scoped-secrets"
+      ],
+      "configSchemaRef": "#/types/secrets/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "secrets.read": {
+          "scope": null,
+          "versioning": null
+        }
+      }
+    },
+    {
+      "id": "aws-secrets-manager",
+      "name": "AWS Secrets Manager",
+      "type": "secrets",
+      "description": "Managed secret storage",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "secrets.read"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.aws.amazon.com/secretsmanager/",
+      "bindings": {
+        "secrets.read": "https"
+      },
+      "capabilities": [
+        "scoped-secrets"
+      ],
+      "configSchemaRef": "#/types/secrets/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "secrets.read": {
+          "scope": null,
+          "versioning": null
+        }
+      }
+    },
+    {
+      "id": "azure-key-vault",
+      "name": "Azure Key Vault",
+      "type": "secrets",
+      "description": "Managed secrets and keys",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "secrets.read"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://learn.microsoft.com/azure/key-vault/",
+      "bindings": {
+        "secrets.read": "https"
+      },
+      "capabilities": [
+        "scoped-secrets"
+      ],
+      "configSchemaRef": "#/types/secrets/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "secrets.read": {
+          "scope": null,
+          "versioning": null
+        }
+      }
+    },
+    {
+      "id": "unleash",
+      "name": "Unleash",
+      "type": "featureflags",
+      "description": "Feature flag service",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "flags.evaluate"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.getunleash.io/",
+      "bindings": {
+        "flags.evaluate": "https"
+      },
+      "capabilities": [
+        "typed-evaluation"
+      ],
+      "configSchemaRef": "#/types/featureflags/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "flags.evaluate": {
+          "valueTypes": null,
+          "defaultBehavior": null
+        }
+      }
+    },
+    {
+      "id": "launchdarkly",
+      "name": "LaunchDarkly",
+      "type": "featureflags",
+      "description": "Feature flag management",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "flags.evaluate"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.launchdarkly.com/",
+      "bindings": {
+        "flags.evaluate": "https"
+      },
+      "capabilities": [
+        "typed-evaluation"
+      ],
+      "configSchemaRef": "#/types/featureflags/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "flags.evaluate": {
+          "valueTypes": null,
+          "defaultBehavior": null
+        }
+      }
+    },
+    {
+      "id": "openfeature-provider-template",
+      "name": "OpenFeature provider template",
+      "type": "featureflags",
+      "description": "Provider integration template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "flags.evaluate"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://openfeature.dev/docs/",
+      "bindings": {
+        "flags.evaluate": "https"
+      },
+      "capabilities": [
+        "typed-evaluation"
+      ],
+      "configSchemaRef": "#/types/featureflags/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "flags.evaluate": {
+          "valueTypes": null,
+          "defaultBehavior": null
+        }
+      }
+    },
+    {
+      "id": "docker-runtime",
+      "name": "Docker runtime",
+      "type": "runtime",
+      "description": "Container execution target",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "runtime.oci"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.docker.com/engine/",
+      "bindings": {
+        "runtime.oci": "docker-engine-api"
+      },
+      "capabilities": [
+        "container-execution"
+      ],
+      "configSchemaRef": "#/types/runtime/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "runtime.oci": {
+          "platforms": null,
+          "networkIsolation": null,
+          "resourceLimits": null
+        }
+      }
+    },
+    {
+      "id": "kubernetes-runtime",
+      "name": "Kubernetes runtime",
+      "type": "runtime",
+      "description": "Cluster container execution target",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "runtime.oci"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://kubernetes.io/docs/",
+      "bindings": {
+        "runtime.oci": "kubernetes-api"
+      },
+      "capabilities": [
+        "container-execution"
+      ],
+      "configSchemaRef": "#/types/runtime/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "runtime.oci": {
+          "platforms": null,
+          "networkIsolation": null,
+          "resourceLimits": null
+        }
+      }
+    },
+    {
+      "id": "podman-runtime",
+      "name": "Podman runtime",
+      "type": "runtime",
+      "description": "Daemonless container runtime",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "runtime.oci"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.podman.io/",
+      "bindings": {
+        "runtime.oci": "podman-api"
+      },
+      "capabilities": [
+        "container-execution"
+      ],
+      "configSchemaRef": "#/types/runtime/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "runtime.oci": {
+          "platforms": null,
+          "networkIsolation": null,
+          "resourceLimits": null
+        }
+      }
+    },
+    {
+      "id": "kubernetes-deployment",
+      "name": "Kubernetes deployment",
+      "type": "delivery",
+      "description": "Deployment to an authorized cluster",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "delivery.deploy"
+      ],
+      "requires": [
+        "runtime.oci"
+      ],
+      "optionalRequires": [],
+      "reference": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "bindings": {
+        "delivery.deploy": "kubernetes-api",
+        "runtime.oci": "docker-engine-api"
+      },
+      "capabilities": [
+        "deployment"
+      ],
+      "configSchemaRef": "#/types/delivery/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "delivery.deploy": {
+          "environments": null,
+          "rollback": null
+        },
+        "runtime.oci": {
+          "platforms": null,
+          "networkIsolation": null,
+          "resourceLimits": null
+        }
+      }
+    },
+    {
+      "id": "helm-deployment",
+      "name": "Helm deployment",
+      "type": "delivery",
+      "description": "Chart-based cluster deployment",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "delivery.deploy"
+      ],
+      "requires": [
+        "runtime.oci"
+      ],
+      "optionalRequires": [],
+      "reference": "https://helm.sh/docs/",
+      "bindings": {
+        "delivery.deploy": "helm-cli",
+        "runtime.oci": "docker-engine-api"
+      },
+      "capabilities": [
+        "deployment"
+      ],
+      "configSchemaRef": "#/types/delivery/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "delivery.deploy": {
+          "environments": null,
+          "rollback": null
+        },
+        "runtime.oci": {
+          "platforms": null,
+          "networkIsolation": null,
+          "resourceLimits": null
+        }
+      }
+    },
+    {
+      "id": "argo-cd-deployment",
+      "name": "Argo CD deployment",
+      "type": "delivery",
+      "description": "GitOps deployment reconciliation",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "delivery.deploy"
+      ],
+      "requires": [
+        "runtime.oci"
+      ],
+      "optionalRequires": [],
+      "reference": "https://argo-cd.readthedocs.io/",
+      "bindings": {
+        "delivery.deploy": "argocd-api",
+        "runtime.oci": "docker-engine-api"
+      },
+      "capabilities": [
+        "deployment"
+      ],
+      "configSchemaRef": "#/types/delivery/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "delivery.deploy": {
+          "environments": null,
+          "rollback": null
+        },
+        "runtime.oci": {
+          "platforms": null,
+          "networkIsolation": null,
+          "resourceLimits": null
+        }
+      }
+    },
+    {
+      "id": "qdrant",
+      "name": "Qdrant",
+      "type": "database.vector",
+      "description": "Vector similarity and payload filtering",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "vector.search"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://qdrant.tech/documentation/",
+      "bindings": {
+        "vector.search": "https"
+      },
+      "capabilities": [
+        "database.vector"
+      ],
+      "configSchemaRef": "#/types/database.vector/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "vector.search": {
+          "modelId": null,
+          "dimensions": null,
+          "distance": null
+        }
+      }
+    },
+    {
+      "id": "pinecone",
+      "name": "Pinecone",
+      "type": "database.vector",
+      "description": "Managed vector indexing and search",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "vector.search"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.pinecone.io/",
+      "bindings": {
+        "vector.search": "https"
+      },
+      "capabilities": [
+        "database.vector"
+      ],
+      "configSchemaRef": "#/types/database.vector/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "vector.search": {
+          "modelId": null,
+          "dimensions": null,
+          "distance": null
+        }
+      }
+    },
+    {
+      "id": "weaviate",
+      "name": "Weaviate",
+      "type": "database.vector",
+      "description": "Vector database with schema-specific queries",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "vector.search"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://weaviate.io/developers/weaviate",
+      "bindings": {
+        "vector.search": "https"
+      },
+      "capabilities": [
+        "database.vector"
+      ],
+      "configSchemaRef": "#/types/database.vector/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "vector.search": {
+          "modelId": null,
+          "dimensions": null,
+          "distance": null
+        }
+      }
+    },
+    {
+      "id": "pgvector-extension",
+      "name": "pgvector extension",
+      "type": "database.vector",
+      "description": "PostgreSQL extension requiring a compatible server",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "vector.search"
+      ],
+      "requires": [
+        "sql.postgres"
+      ],
+      "optionalRequires": [],
+      "reference": "https://github.com/pgvector/pgvector",
+      "bindings": {
+        "vector.search": "postgres-wire",
+        "sql.postgres": "postgres-wire"
+      },
+      "capabilities": [
+        "database.vector"
+      ],
+      "configSchemaRef": "#/types/database.vector/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "vector.search": {
+          "modelId": null,
+          "dimensions": null,
+          "distance": null
+        },
+        "sql.postgres": {
+          "dialect": "postgresql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        }
+      }
+    },
+    {
+      "id": "apollo-server-template",
+      "name": "Apollo Server template",
+      "type": "service.graphql",
+      "description": "Node GraphQL service template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "graphql.api"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "sql.postgres"
+      ],
+      "reference": "https://www.apollographql.com/docs/apollo-server/",
+      "bindings": {
+        "graphql.api": "https",
+        "identity.jwt": "in-process",
+        "sql.postgres": "postgres-wire"
+      },
+      "capabilities": [
+        "service.graphql"
+      ],
+      "configSchemaRef": "#/types/service.graphql/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "graphql.api": {
+          "operations": null,
+          "auth": null
+        },
+        "identity.jwt": {
+          "tokenPurpose": "access",
+          "issuerId": null,
+          "audiences": null
+        },
+        "sql.postgres": {
+          "dialect": "postgresql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        }
+      },
+      "conditionalRequires": [
+        {
+          "when": {
+            "configKey": "authEnabled",
+            "equals": true,
+            "defaultWhenAbsent": true
+          },
+          "ports": [
+            "identity.jwt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "graphql-yoga-template",
+      "name": "GraphQL Yoga template",
+      "type": "service.graphql",
+      "description": "GraphQL server template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "graphql.api"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "sql.postgres"
+      ],
+      "reference": "https://the-guild.dev/graphql/yoga-server",
+      "bindings": {
+        "graphql.api": "https",
+        "identity.jwt": "in-process",
+        "sql.postgres": "postgres-wire"
+      },
+      "capabilities": [
+        "service.graphql"
+      ],
+      "configSchemaRef": "#/types/service.graphql/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "graphql.api": {
+          "operations": null,
+          "auth": null
+        },
+        "identity.jwt": {
+          "tokenPurpose": "access",
+          "issuerId": null,
+          "audiences": null
+        },
+        "sql.postgres": {
+          "dialect": "postgresql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        }
+      },
+      "conditionalRequires": [
+        {
+          "when": {
+            "configKey": "authEnabled",
+            "equals": true,
+            "defaultWhenAbsent": true
+          },
+          "ports": [
+            "identity.jwt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "strawberry-template",
+      "name": "Strawberry template",
+      "type": "service.graphql",
+      "description": "Python GraphQL service template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "graphql.api"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "sql.postgres"
+      ],
+      "reference": "https://strawberry.rocks/docs",
+      "bindings": {
+        "graphql.api": "https",
+        "identity.jwt": "in-process",
+        "sql.postgres": "postgres-wire"
+      },
+      "capabilities": [
+        "service.graphql"
+      ],
+      "configSchemaRef": "#/types/service.graphql/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "graphql.api": {
+          "operations": null,
+          "auth": null
+        },
+        "identity.jwt": {
+          "tokenPurpose": "access",
+          "issuerId": null,
+          "audiences": null
+        },
+        "sql.postgres": {
+          "dialect": "postgresql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        }
+      },
+      "conditionalRequires": [
+        {
+          "when": {
+            "configKey": "authEnabled",
+            "equals": true,
+            "defaultWhenAbsent": true
+          },
+          "ports": [
+            "identity.jwt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "github-api-connector",
+      "name": "GitHub API connector",
+      "type": "integration",
+      "description": "Typed GitHub REST operations",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "external.action"
+      ],
+      "requires": [
+        "http.openapi"
+      ],
+      "optionalRequires": [],
+      "reference": "https://docs.github.com/en/rest",
+      "bindings": {
+        "external.action": "https",
+        "http.openapi": "https"
+      },
+      "capabilities": [
+        "integration"
+      ],
+      "configSchemaRef": "#/types/integration/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "external.action": {
+          "operations": null,
+          "scopes": null
+        },
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        }
+      }
+    },
+    {
+      "id": "salesforce-api-connector",
+      "name": "Salesforce API connector",
+      "type": "integration",
+      "description": "Typed Salesforce operations",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "external.action"
+      ],
+      "requires": [
+        "http.openapi"
+      ],
+      "optionalRequires": [],
+      "reference": "https://developer.salesforce.com/docs",
+      "bindings": {
+        "external.action": "https",
+        "http.openapi": "https"
+      },
+      "capabilities": [
+        "integration"
+      ],
+      "configSchemaRef": "#/types/integration/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "external.action": {
+          "operations": null,
+          "scopes": null
+        },
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        }
+      }
+    },
+    {
+      "id": "shopify-api-connector",
+      "name": "Shopify API connector",
+      "type": "integration",
+      "description": "Typed commerce API operations",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "external.action"
+      ],
+      "requires": [
+        "graphql.api"
+      ],
+      "optionalRequires": [
+        "http.openapi"
+      ],
+      "reference": "https://shopify.dev/docs/api",
+      "bindings": {
+        "external.action": "https",
+        "http.openapi": "https",
+        "graphql.api": "https"
+      },
+      "capabilities": [
+        "integration"
+      ],
+      "configSchemaRef": "#/types/integration/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "external.action": {
+          "operations": null,
+          "scopes": null
+        },
+        "graphql.api": {
+          "operations": null,
+          "auth": null
+        },
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        }
+      }
+    },
+    {
+      "id": "drools-evaluator",
+      "name": "Drools evaluator",
+      "type": "rules",
+      "description": "Java business rule evaluation",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "rules.evaluate"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://docs.drools.org/",
+      "bindings": {
+        "rules.evaluate": "in-process"
+      },
+      "capabilities": [
+        "rules"
+      ],
+      "configSchemaRef": "#/types/rules/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "rules.evaluate": {
+          "ruleFormat": null,
+          "conflictPolicy": null
+        }
+      }
+    },
+    {
+      "id": "json-rules-engine-template",
+      "name": "JSON rules engine template",
+      "type": "rules",
+      "description": "JSON rule evaluation template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "rules.evaluate"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://github.com/CacheControl/json-rules-engine",
+      "bindings": {
+        "rules.evaluate": "in-process"
+      },
+      "capabilities": [
+        "rules"
+      ],
+      "configSchemaRef": "#/types/rules/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "rules.evaluate": {
+          "ruleFormat": null,
+          "conflictPolicy": null
+        }
+      }
+    },
+    {
+      "id": "dmn-evaluator-template",
+      "name": "DMN evaluator template",
+      "type": "rules",
+      "description": "Decision model evaluation template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "rules.evaluate"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "reference": "https://www.omg.org/spec/DMN/",
+      "bindings": {
+        "rules.evaluate": "in-process"
+      },
+      "capabilities": [
+        "rules"
+      ],
+      "configSchemaRef": "#/types/rules/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "rules.evaluate": {
+          "ruleFormat": null,
+          "conflictPolicy": null
+        }
+      }
+    },
+    {
+      "id": "airbyte-connector",
+      "name": "Airbyte connector",
+      "type": "pipeline",
+      "description": "Source and destination synchronization",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "data.pipeline"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "object.s3",
+        "sql.postgres"
+      ],
+      "reference": "https://docs.airbyte.com/integrations",
+      "bindings": {
+        "data.pipeline": "https",
+        "object.s3": "s3-http",
+        "sql.postgres": "postgres-wire"
+      },
+      "capabilities": [
+        "pipeline"
+      ],
+      "configSchemaRef": "#/types/pipeline/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "data.pipeline": {
+          "syncModes": null,
+          "checkpointing": null
+        },
+        "object.s3": {
+          "operations": null,
+          "signing": null,
+          "addressing": null,
+          "consistency": null
+        },
+        "sql.postgres": {
+          "dialect": "postgresql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        }
+      }
+    },
+    {
+      "id": "dbt-transformation",
+      "name": "dbt transformation",
+      "type": "pipeline",
+      "description": "SQL transformation with a configured warehouse",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "data.pipeline"
+      ],
+      "requires": [
+        "sql.postgres"
+      ],
+      "optionalRequires": [],
+      "reference": "https://docs.getdbt.com/",
+      "bindings": {
+        "data.pipeline": "in-process",
+        "sql.postgres": "postgres-wire"
+      },
+      "capabilities": [
+        "pipeline"
+      ],
+      "configSchemaRef": "#/types/pipeline/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "data.pipeline": {
+          "syncModes": null,
+          "checkpointing": null
+        },
+        "sql.postgres": {
+          "dialect": "postgresql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        }
+      }
+    },
+    {
+      "id": "dagster-pipeline",
+      "name": "Dagster pipeline",
+      "type": "pipeline",
+      "description": "Data asset orchestration template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "data.pipeline"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "object.s3",
+        "sql.postgres"
+      ],
+      "reference": "https://docs.dagster.io/",
+      "bindings": {
+        "data.pipeline": "https",
+        "object.s3": "s3-http",
+        "sql.postgres": "postgres-wire"
+      },
+      "capabilities": [
+        "pipeline"
+      ],
+      "configSchemaRef": "#/types/pipeline/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "data.pipeline": {
+          "syncModes": null,
+          "checkpointing": null
+        },
+        "object.s3": {
+          "operations": null,
+          "signing": null,
+          "addressing": null,
+          "consistency": null
+        },
+        "sql.postgres": {
+          "dialect": "postgresql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        }
+      }
+    },
+    {
+      "id": "strapi-content-api",
+      "name": "Strapi content API",
+      "type": "content",
+      "description": "Headless content management",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "content.read"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "http.openapi"
+      ],
+      "reference": "https://docs.strapi.io/",
+      "bindings": {
+        "content.read": "https",
+        "http.openapi": "https"
+      },
+      "capabilities": [
+        "content"
+      ],
+      "configSchemaRef": "#/types/content/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "content.read": {
+          "publicationState": null,
+          "locales": null
+        },
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        }
+      }
+    },
+    {
+      "id": "directus-content-api",
+      "name": "Directus content API",
+      "type": "content",
+      "description": "Data-backed content API",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "content.read"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "sql.postgres"
+      ],
+      "reference": "https://directus.io/docs",
+      "bindings": {
+        "content.read": "https",
+        "sql.postgres": "postgres-wire"
+      },
+      "capabilities": [
+        "content"
+      ],
+      "configSchemaRef": "#/types/content/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "content.read": {
+          "publicationState": null,
+          "locales": null
+        },
+        "sql.postgres": {
+          "dialect": "postgresql",
+          "serverMajor": null,
+          "transactions": null,
+          "isolation": null,
+          "tls": null
+        }
+      }
+    },
+    {
+      "id": "wordpress-rest-api",
+      "name": "WordPress REST API",
+      "type": "content",
+      "description": "Published content retrieval",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "content.read"
+      ],
+      "requires": [],
+      "optionalRequires": [
+        "http.openapi"
+      ],
+      "reference": "https://developer.wordpress.org/rest-api/",
+      "bindings": {
+        "content.read": "https",
+        "http.openapi": "https"
+      },
+      "capabilities": [
+        "content"
+      ],
+      "configSchemaRef": "#/types/content/configSchema",
+      "execution": "candidate-integration",
+      "proposedPortFeatures": {
+        "content.read": {
+          "publicationState": null,
+          "locales": null
+        },
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        }
+      }
+    },
+    {
+      "id": "react-native-template",
+      "name": "React Native template",
+      "type": "ui.mobile",
+      "description": "Mobile application template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "ui.mobile"
+      ],
+      "requires": [
+        "http.openapi"
+      ],
+      "optionalRequires": [
+        "identity.oidc"
+      ],
+      "reference": "https://reactnative.dev/docs/getting-started",
+      "bindings": {
+        "ui.mobile": "in-process",
+        "http.openapi": "https",
+        "identity.oidc": "https"
+      },
+      "capabilities": [
+        "ui.mobile"
+      ],
+      "configSchemaRef": "#/types/ui.mobile/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "ui.mobile": {
+          "platforms": null
+        },
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        },
+        "identity.oidc": {
+          "issuerId": null,
+          "audiences": null,
+          "flows": null
+        }
+      }
+    },
+    {
+      "id": "flutter-template",
+      "name": "Flutter template",
+      "type": "ui.mobile",
+      "description": "Cross-platform mobile client template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "ui.mobile"
+      ],
+      "requires": [
+        "http.openapi"
+      ],
+      "optionalRequires": [
+        "identity.oidc"
+      ],
+      "reference": "https://docs.flutter.dev/",
+      "bindings": {
+        "ui.mobile": "in-process",
+        "http.openapi": "https",
+        "identity.oidc": "https"
+      },
+      "capabilities": [
+        "ui.mobile"
+      ],
+      "configSchemaRef": "#/types/ui.mobile/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "ui.mobile": {
+          "platforms": null
+        },
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        },
+        "identity.oidc": {
+          "issuerId": null,
+          "audiences": null,
+          "flows": null
+        }
+      }
+    },
+    {
+      "id": "android-kotlin-template",
+      "name": "Android Kotlin template",
+      "type": "ui.mobile",
+      "description": "Android client template",
+      "status": "candidate",
+      "implementationVersion": null,
+      "provides": [
+        "ui.mobile"
+      ],
+      "requires": [
+        "http.openapi"
+      ],
+      "optionalRequires": [
+        "identity.oidc"
+      ],
+      "reference": "https://developer.android.com/kotlin",
+      "bindings": {
+        "ui.mobile": "in-process",
+        "http.openapi": "https",
+        "identity.oidc": "https"
+      },
+      "capabilities": [
+        "ui.mobile"
+      ],
+      "configSchemaRef": "#/types/ui.mobile/configSchema",
+      "execution": "template",
+      "proposedPortFeatures": {
+        "ui.mobile": {
+          "platforms": null
+        },
+        "http.openapi": {
+          "auth": null,
+          "operations": null
+        },
+        "identity.oidc": {
+          "issuerId": null,
+          "audiences": null,
+          "flows": null
+        }
+      }
+    }
+  ],
+  "featureRuleRef": "feature-rules.json",
+  "featureNote": "Proposed values are unverified. Null means unresolved and cannot satisfy a published requirement. Complete and test the profile before enabling builds."
+}

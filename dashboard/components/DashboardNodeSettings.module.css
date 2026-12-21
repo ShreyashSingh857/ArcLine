@@ -1,0 +1,8 @@
+.settings { display: grid; gap: 8px; min-width: 0; }
+.settings p { margin: 0; }
+.settings button { justify-self: start; }
+.settings select, .upload input, .upload textarea { width: 100%; min-width: 0; }
+.upload { border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+.upload fieldset { display: grid; gap: 8px; min-width: 0; border: 0; padding: 0; margin: 0; }
+.upload legend { font-weight: 650; margin-bottom: 6px; }
+.settings p.error { color: #ffc7d1; }

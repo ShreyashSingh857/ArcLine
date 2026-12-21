@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { validateGraph } from './blueprint';
+import { readBlueprint, writeBlueprint, validateGraph } from './blueprint';
 
 const node = (id: string) => ({ id, moduleVersionId: 'version-1', position: { x: 0, y: 10 }, config: {} });
 
@@ -24,4 +24,10 @@ describe('blueprint integrity', () => {
       { id: 'e1', source: 'a', target: 'b' }, { id: 'e2', source: 'a', target: 'b' },
     ])).toThrow(BadRequestException);
   });
+});
+
+it('preserves canvas names and still reads unnamed graphs', () => {
+  expect(readBlueprint(writeBlueprint([], [], ' Shop ')).name).toBe('Shop');
+  expect(readBlueprint({ nodes: [], edges: [] }).name).toBeUndefined();
+  expect(() => writeBlueprint([], [], '   ')).toThrow(BadRequestException);
 });

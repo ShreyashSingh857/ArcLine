@@ -1,0 +1,11 @@
+.details, .group { display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.details p, .group p, .group h3 { margin: 0; }
+.details p, .group { font-size: .85rem; }
+.group h3 { font-size: .85rem; }
+.facts, .group dl { display: grid; gap: 4px; margin: 0; font-size: .8rem; }
+.facts div, .group dl div { display: grid; grid-template-columns: minmax(80px, auto) minmax(0, 1fr); gap: 8px; }
+.facts dt, .group dt { color: #a8b4c9; }
+.facts dd, .group dd { margin: 0; }
+.group ul { display: grid; margin: 0; padding: 0; gap: 6px; list-style: none; }
+.group li { display: grid; gap: 3px; padding: 8px; border: 1px solid #64748b66; border-radius: 6px; background: #64748b12; }
+.group li span { font-size: .8rem; }

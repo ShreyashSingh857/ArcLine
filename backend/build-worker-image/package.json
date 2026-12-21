@@ -1,0 +1,1 @@
+{"name":"arcline-migration-runner","private":true,"version":"1.0.0","dependencies":{"prisma":"7.10.1"},"overrides":{"@prisma/config":{"effect":"3.22.1"}}}

@@ -15,6 +15,7 @@ model Module {
   isDemo      Boolean @default(false)
   objectKey   String?
   digest      String?
+  manifest    Json?
   createdAt   DateTime @default(now())
   threads     Thread[]
   @@index([ownerId, visibility])

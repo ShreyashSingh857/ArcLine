@@ -1,0 +1,3240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "ArcLine proposed logical port registry. Each operation request and response is a JSON Schema fragment resolved against this document's $defs.",
+  "$defs": {
+    "json": {},
+    "object": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "string": {
+      "type": "string"
+    },
+    "int": {
+      "type": "integer"
+    },
+    "number": {
+      "type": "number"
+    },
+    "bool": {
+      "type": "boolean"
+    },
+    "statement": {
+      "type": "object",
+      "properties": {
+        "statement": {
+          "type": "string"
+        },
+        "params": {
+          "type": "array",
+          "items": {}
+        }
+      },
+      "required": [
+        "statement",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "timeRange": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "to": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "message": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "data": {},
+        "specversion": {
+          "const": "1.0"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "source",
+        "data",
+        "specversion"
+      ],
+      "additionalProperties": false
+    },
+    "job": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "payload": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "offset": {
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": "string"
+        },
+        "partition": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "topic",
+        "partition",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "httpRequest": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object"
+        },
+        "query": {
+          "type": "object"
+        },
+        "headers": {
+          "type": "object"
+        },
+        "body": {}
+      },
+      "additionalProperties": false
+    },
+    "httpResponse": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "headers": {
+          "type": "object"
+        },
+        "body": {}
+      },
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "principal": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string"
+        },
+        "issuer": {
+          "type": "string"
+        },
+        "claims": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "subject",
+        "issuer",
+        "claims"
+      ],
+      "additionalProperties": false
+    },
+    "email": {
+      "type": "object",
+      "properties": {
+        "to": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "to",
+        "subject",
+        "body"
+      ],
+      "additionalProperties": false
+    },
+    "sms": {
+      "type": "object",
+      "properties": {
+        "to": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "to",
+        "body"
+      ],
+      "additionalProperties": false
+    },
+    "push": {
+      "type": "object",
+      "properties": {
+        "deviceRef": {
+          "type": "string"
+        },
+        "payload": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "deviceRef",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "payment": {
+      "type": "object",
+      "properties": {
+        "amountMinor": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "required": [
+        "amountMinor",
+        "currency"
+      ],
+      "additionalProperties": false
+    },
+    "paymentState": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "state"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "ports": [
+    {
+      "id": "sql.postgres",
+      "name": "PostgreSQL connection",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "postgres-wire"
+      ],
+      "semantics": "Requires PostgreSQL dialect and compatible server version. Declare TLS, authentication, isolation and DDL support.",
+      "operations": [
+        {
+          "name": "query",
+          "request": {
+            "type": "object",
+            "properties": {
+              "statement": {
+                "$ref": "#/$defs/string"
+              },
+              "params": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/json"
+                }
+              }
+            },
+            "required": [
+              "statement",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "rows": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/object"
+                }
+              }
+            },
+            "required": [
+              "rows"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "transaction",
+          "request": {
+            "type": "object",
+            "properties": {
+              "statements": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/statement"
+                }
+              }
+            },
+            "required": [
+              "statements"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/object"
+                  }
+                }
+              }
+            },
+            "required": [
+              "results"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "sql.mysql",
+      "name": "MySQL connection",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "mysql-wire"
+      ],
+      "semantics": "Requires MySQL dialect, driver and compatible server version. Declare isolation and DDL support.",
+      "operations": [
+        {
+          "name": "query",
+          "request": {
+            "type": "object",
+            "properties": {
+              "statement": {
+                "$ref": "#/$defs/string"
+              },
+              "params": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/json"
+                }
+              }
+            },
+            "required": [
+              "statement",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "rows": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/object"
+                }
+              }
+            },
+            "required": [
+              "rows"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "transaction",
+          "request": {
+            "type": "object",
+            "properties": {
+              "statements": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/statement"
+                }
+              }
+            },
+            "required": [
+              "statements"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/object"
+                  }
+                }
+              }
+            },
+            "required": [
+              "results"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "data.document",
+      "name": "Document store",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "mongodb-wire",
+        "couchbase-sdk",
+        "firestore-sdk"
+      ],
+      "semantics": "Document query dialect and transaction support must be declared.",
+      "operations": [
+        {
+          "name": "find",
+          "request": {
+            "type": "object",
+            "properties": {
+              "collection": {
+                "$ref": "#/$defs/string"
+              },
+              "filter": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "collection",
+              "filter"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "documents": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/object"
+                }
+              }
+            },
+            "required": [
+              "documents"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "insert",
+          "request": {
+            "type": "object",
+            "properties": {
+              "collection": {
+                "$ref": "#/$defs/string"
+              },
+              "document": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "collection",
+              "document"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "update",
+          "request": {
+            "type": "object",
+            "properties": {
+              "collection": {
+                "$ref": "#/$defs/string"
+              },
+              "filter": {
+                "$ref": "#/$defs/object"
+              },
+              "patch": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "collection",
+              "filter",
+              "patch"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "$ref": "#/$defs/int"
+              }
+            },
+            "required": [
+              "count"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "delete",
+          "request": {
+            "type": "object",
+            "properties": {
+              "collection": {
+                "$ref": "#/$defs/string"
+              },
+              "filter": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "collection",
+              "filter"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "$ref": "#/$defs/int"
+              }
+            },
+            "required": [
+              "count"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "data.graph",
+      "name": "Graph query",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "bolt",
+        "gremlin-https",
+        "sparql-https",
+        "arango-http"
+      ],
+      "semantics": "Query language and transaction behavior must match.",
+      "operations": [
+        {
+          "name": "query",
+          "request": {
+            "type": "object",
+            "properties": {
+              "statement": {
+                "$ref": "#/$defs/string"
+              },
+              "params": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "statement",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "records": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/object"
+                }
+              }
+            },
+            "required": [
+              "records"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "data.timeseries",
+      "name": "Time series store",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https",
+        "postgres-wire"
+      ],
+      "semantics": "Timestamp units, retention and aggregation semantics must match.",
+      "operations": [
+        {
+          "name": "write",
+          "request": {
+            "type": "object",
+            "properties": {
+              "series": {
+                "$ref": "#/$defs/string"
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/object"
+                }
+              }
+            },
+            "required": [
+              "series",
+              "points"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "receipt": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "receipt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "query",
+          "request": {
+            "type": "object",
+            "properties": {
+              "range": {
+                "$ref": "#/$defs/timeRange"
+              },
+              "filter": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "range",
+              "filter"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "points": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/object"
+                }
+              }
+            },
+            "required": [
+              "points"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "search.query",
+      "name": "Search index",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https"
+      ],
+      "semantics": "Declare query dialect, consistency and index scope.",
+      "operations": [
+        {
+          "name": "search",
+          "request": {
+            "type": "object",
+            "properties": {
+              "index": {
+                "$ref": "#/$defs/string"
+              },
+              "query": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "index",
+              "query"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "hits": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/object"
+                }
+              }
+            },
+            "required": [
+              "hits"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "index",
+          "request": {
+            "type": "object",
+            "properties": {
+              "index": {
+                "$ref": "#/$defs/string"
+              },
+              "document": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "index",
+              "document"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "receipt": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "receipt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "delete",
+          "request": {
+            "type": "object",
+            "properties": {
+              "index": {
+                "$ref": "#/$defs/string"
+              },
+              "id": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "index",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "receipt": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "receipt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "cache.kv",
+      "name": "Key value cache",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "redis-resp",
+        "memcached-text"
+      ],
+      "semantics": "Declare TTL units, atomicity, eviction and key namespace.",
+      "operations": [
+        {
+          "name": "get",
+          "request": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "key"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/json"
+              }
+            },
+            "required": [
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "set",
+          "request": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "$ref": "#/$defs/string"
+              },
+              "value": {
+                "$ref": "#/$defs/json"
+              },
+              "ttlMs": {
+                "$ref": "#/$defs/int"
+              }
+            },
+            "required": [
+              "key",
+              "value",
+              "ttlMs"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "stored": {
+                "$ref": "#/$defs/bool"
+              }
+            },
+            "required": [
+              "stored"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "delete",
+          "request": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "key"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "$ref": "#/$defs/int"
+              }
+            },
+            "required": [
+              "count"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "object.s3",
+      "name": "S3 object storage",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "s3-http"
+      ],
+      "semantics": "Declare supported S3 operations, signing, addressing and consistency.",
+      "operations": [
+        {
+          "name": "put",
+          "request": {
+            "type": "object",
+            "properties": {
+              "bucket": {
+                "$ref": "#/$defs/string"
+              },
+              "key": {
+                "$ref": "#/$defs/string"
+              },
+              "bodyRef": {
+                "$ref": "#/$defs/string"
+              },
+              "metadata": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "bucket",
+              "key",
+              "bodyRef",
+              "metadata"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "etag": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "etag"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "get",
+          "request": {
+            "type": "object",
+            "properties": {
+              "bucket": {
+                "$ref": "#/$defs/string"
+              },
+              "key": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "bucket",
+              "key"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "bodyRef": {
+                "$ref": "#/$defs/string"
+              },
+              "metadata": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "bodyRef",
+              "metadata"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "delete",
+          "request": {
+            "type": "object",
+            "properties": {
+              "bucket": {
+                "$ref": "#/$defs/string"
+              },
+              "key": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "bucket",
+              "key"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "deleted": {
+                "$ref": "#/$defs/bool"
+              }
+            },
+            "required": [
+              "deleted"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "files.access",
+      "name": "File access",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "posix",
+        "webdav-https"
+      ],
+      "semantics": "Path scope, durability and atomic replacement differ by backend.",
+      "operations": [
+        {
+          "name": "read",
+          "request": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "bodyRef": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "bodyRef"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "write",
+          "request": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "$ref": "#/$defs/string"
+              },
+              "bodyRef": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "path",
+              "bodyRef"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "written": {
+                "$ref": "#/$defs/bool"
+              }
+            },
+            "required": [
+              "written"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "remove",
+          "request": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "removed": {
+                "$ref": "#/$defs/bool"
+              }
+            },
+            "required": [
+              "removed"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "queue.amqp",
+      "name": "AMQP work queue",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "amqp-0-9-1"
+      ],
+      "semantics": "Declare acknowledgments, redelivery, dead-letter and ordering behavior.",
+      "operations": [
+        {
+          "name": "publish",
+          "request": {
+            "type": "object",
+            "properties": {
+              "queue": {
+                "$ref": "#/$defs/string"
+              },
+              "message": {
+                "$ref": "#/$defs/message"
+              }
+            },
+            "required": [
+              "queue",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "receipt": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "receipt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "consume",
+          "request": {
+            "type": "object",
+            "properties": {
+              "queue": {
+                "$ref": "#/$defs/string"
+              },
+              "handlerRef": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "queue",
+              "handlerRef"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "subscriptionId": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "subscriptionId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "ack",
+          "request": {
+            "type": "object",
+            "properties": {
+              "deliveryId": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "deliveryId"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "acknowledged": {
+                "$ref": "#/$defs/bool"
+              }
+            },
+            "required": [
+              "acknowledged"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "queue.jobs",
+      "name": "Job queue",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "redis-resp",
+        "sqs-http"
+      ],
+      "semantics": "Job envelope, retry and duplicate handling must match. Redis alone is insufficient.",
+      "operations": [
+        {
+          "name": "enqueue",
+          "request": {
+            "type": "object",
+            "properties": {
+              "queue": {
+                "$ref": "#/$defs/string"
+              },
+              "job": {
+                "$ref": "#/$defs/job"
+              }
+            },
+            "required": [
+              "queue",
+              "job"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "jobId": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "jobId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "process",
+          "request": {
+            "type": "object",
+            "properties": {
+              "queue": {
+                "$ref": "#/$defs/string"
+              },
+              "handlerRef": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "queue",
+              "handlerRef"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "workerId": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "workerId"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "stream.kafka",
+      "name": "Partitioned event stream",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "kafka-wire"
+      ],
+      "semantics": "Declare partition ordering, retention, offsets and delivery behavior.",
+      "operations": [
+        {
+          "name": "publish",
+          "request": {
+            "type": "object",
+            "properties": {
+              "topic": {
+                "$ref": "#/$defs/string"
+              },
+              "key": {
+                "$ref": "#/$defs/string"
+              },
+              "event": {
+                "$ref": "#/$defs/message"
+              }
+            },
+            "required": [
+              "topic",
+              "key",
+              "event"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "offset": {
+                "$ref": "#/$defs/offset"
+              }
+            },
+            "required": [
+              "offset"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "subscribe",
+          "request": {
+            "type": "object",
+            "properties": {
+              "topic": {
+                "$ref": "#/$defs/string"
+              },
+              "group": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "topic",
+              "group"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "subscriptionId": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "subscriptionId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "commit",
+          "request": {
+            "type": "object",
+            "properties": {
+              "offset": {
+                "$ref": "#/$defs/offset"
+              }
+            },
+            "required": [
+              "offset"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "committed": {
+                "$ref": "#/$defs/bool"
+              }
+            },
+            "required": [
+              "committed"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "pubsub.mqtt",
+      "name": "MQTT messaging",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "mqtt"
+      ],
+      "semantics": "Declare protocol version, QoS and retained message behavior.",
+      "operations": [
+        {
+          "name": "publish",
+          "request": {
+            "type": "object",
+            "properties": {
+              "topic": {
+                "$ref": "#/$defs/string"
+              },
+              "message": {
+                "$ref": "#/$defs/message"
+              },
+              "qos": {
+                "$ref": "#/$defs/int"
+              }
+            },
+            "required": [
+              "topic",
+              "message",
+              "qos"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "accepted": {
+                "$ref": "#/$defs/bool"
+              }
+            },
+            "required": [
+              "accepted"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "subscribe",
+          "request": {
+            "type": "object",
+            "properties": {
+              "topic": {
+                "$ref": "#/$defs/string"
+              },
+              "qos": {
+                "$ref": "#/$defs/int"
+              }
+            },
+            "required": [
+              "topic",
+              "qos"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "subscriptionId": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "subscriptionId"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "http.openapi",
+      "name": "HTTP API",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https",
+        "http-local"
+      ],
+      "semantics": "Requires matching operation schemas, security scheme and declared endpoint policy.",
+      "operations": [
+        {
+          "name": "invoke",
+          "request": {
+            "type": "object",
+            "properties": {
+              "operationId": {
+                "$ref": "#/$defs/string"
+              },
+              "request": {
+                "$ref": "#/$defs/httpRequest"
+              }
+            },
+            "required": [
+              "operationId",
+              "request"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "response": {
+                "$ref": "#/$defs/httpResponse"
+              }
+            },
+            "required": [
+              "response"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "rpc.grpc",
+      "name": "gRPC service",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "grpc-http2"
+      ],
+      "semantics": "Match protobuf descriptors, method cardinality, deadlines and TLS.",
+      "operations": [
+        {
+          "name": "call",
+          "request": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "$ref": "#/$defs/string"
+              },
+              "message": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "method",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "responseRef": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "responseRef"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "ui.web",
+      "name": "Browser application",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https"
+      ],
+      "semantics": "Deployment-facing UI surface. This is not an API client contract.",
+      "operations": [
+        {
+          "name": "serve",
+          "request": {
+            "type": "object",
+            "properties": {
+              "route": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "route"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "pageRef": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "pageRef"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "identity.oidc",
+      "name": "OpenID Connect issuer",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https"
+      ],
+      "semantics": "Pin trusted issuer, supported flows, audiences and key rotation.",
+      "operations": [
+        {
+          "name": "discover",
+          "request": {
+            "type": "object",
+            "properties": {
+              "issuer": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "issuer"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "metadata": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "metadata"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "keys",
+          "request": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "jwks": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "jwks"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "authorize",
+          "request": {
+            "type": "object",
+            "properties": {
+              "request": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "request"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "response": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "response"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "identity.jwt",
+      "name": "Access token verification",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "in-process"
+      ],
+      "semantics": "Validate issuer, audience, signature, time and token purpose. Do not accept ID tokens as API access tokens.",
+      "operations": [
+        {
+          "name": "verify",
+          "request": {
+            "type": "object",
+            "properties": {
+              "token": {
+                "$ref": "#/$defs/string"
+              },
+              "audience": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "token",
+              "audience"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "principal": {
+                "$ref": "#/$defs/principal"
+              }
+            },
+            "required": [
+              "principal"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "policy.check",
+      "name": "Authorization decision",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "in-process",
+        "https"
+      ],
+      "semantics": "Default deny; define resource identity and policy version.",
+      "operations": [
+        {
+          "name": "check",
+          "request": {
+            "type": "object",
+            "properties": {
+              "principal": {
+                "$ref": "#/$defs/principal"
+              },
+              "action": {
+                "$ref": "#/$defs/string"
+              },
+              "resource": {
+                "$ref": "#/$defs/string"
+              },
+              "context": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "principal",
+              "action",
+              "resource",
+              "context"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "allow": {
+                "$ref": "#/$defs/bool"
+              },
+              "reason": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "allow",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "http.ingress",
+      "name": "HTTP ingress",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https"
+      ],
+      "semantics": "TLS termination, forwarding and trusted proxy configuration must be explicit.",
+      "operations": [
+        {
+          "name": "route",
+          "request": {
+            "type": "object",
+            "properties": {
+              "host": {
+                "$ref": "#/$defs/string"
+              },
+              "path": {
+                "$ref": "#/$defs/string"
+              },
+              "request": {
+                "$ref": "#/$defs/httpRequest"
+              }
+            },
+            "required": [
+              "host",
+              "path",
+              "request"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "response": {
+                "$ref": "#/$defs/httpResponse"
+              }
+            },
+            "required": [
+              "response"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "jobs.execute",
+      "name": "Job execution",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "in-process",
+        "https"
+      ],
+      "semantics": "Declare timeout, cancellation, idempotency and side effects.",
+      "operations": [
+        {
+          "name": "run",
+          "request": {
+            "type": "object",
+            "properties": {
+              "jobType": {
+                "$ref": "#/$defs/string"
+              },
+              "payload": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "jobType",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "result": {
+                "$ref": "#/$defs/json"
+              }
+            },
+            "required": [
+              "result"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "schedule.trigger",
+      "name": "Scheduled trigger",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "in-process",
+        "https"
+      ],
+      "semantics": "Time zone, overlap and missed-run policy must be explicit.",
+      "operations": [
+        {
+          "name": "schedule",
+          "request": {
+            "type": "object",
+            "properties": {
+              "expression": {
+                "$ref": "#/$defs/string"
+              },
+              "jobRef": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "expression",
+              "jobRef"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "scheduleId": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "scheduleId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "trigger",
+          "request": {
+            "type": "object",
+            "properties": {
+              "scheduleId": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "scheduleId"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "event": {
+                "$ref": "#/$defs/message"
+              }
+            },
+            "required": [
+              "event"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "workflow.run",
+      "name": "Workflow execution",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "in-process",
+        "https"
+      ],
+      "semantics": "Version workflow definitions and define retry, compensation and authorization.",
+      "operations": [
+        {
+          "name": "start",
+          "request": {
+            "type": "object",
+            "properties": {
+              "definition": {
+                "$ref": "#/$defs/string"
+              },
+              "input": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "definition",
+              "input"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "executionId": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "executionId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "status",
+          "request": {
+            "type": "object",
+            "properties": {
+              "executionId": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "executionId"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "notify.email",
+      "name": "Email delivery",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https",
+        "smtp"
+      ],
+      "semantics": "Delivery acceptance differs from delivery confirmation. Define retry and address policy.",
+      "operations": [
+        {
+          "name": "send",
+          "request": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "$ref": "#/$defs/email"
+              },
+              "idempotencyKey": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "message",
+              "idempotencyKey"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "receipt": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "receipt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "notify.sms",
+      "name": "SMS delivery",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https"
+      ],
+      "semantics": "Declare destination policy, delivery callbacks and duplicate handling.",
+      "operations": [
+        {
+          "name": "send",
+          "request": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "$ref": "#/$defs/sms"
+              },
+              "idempotencyKey": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "message",
+              "idempotencyKey"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "receipt": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "receipt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "notify.push",
+      "name": "Push notification",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https"
+      ],
+      "semantics": "Declare device token scope and provider errors.",
+      "operations": [
+        {
+          "name": "send",
+          "request": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "$ref": "#/$defs/push"
+              }
+            },
+            "required": [
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "receipt": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "receipt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "payments.checkout",
+      "name": "Payment operations",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https"
+      ],
+      "semantics": "Currency, idempotency and payment state semantics must match.",
+      "operations": [
+        {
+          "name": "createPayment",
+          "request": {
+            "type": "object",
+            "properties": {
+              "request": {
+                "$ref": "#/$defs/payment"
+              },
+              "idempotencyKey": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "request",
+              "idempotencyKey"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "payment": {
+                "$ref": "#/$defs/paymentState"
+              }
+            },
+            "required": [
+              "payment"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "getPayment",
+          "request": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "payment": {
+                "$ref": "#/$defs/paymentState"
+              }
+            },
+            "required": [
+              "payment"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "payments.events",
+      "name": "Payment webhooks",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https"
+      ],
+      "semantics": "Verify signature and replay window. Deduplicate events and reconcile state.",
+      "operations": [
+        {
+          "name": "verifyEvent",
+          "request": {
+            "type": "object",
+            "properties": {
+              "headers": {
+                "$ref": "#/$defs/object"
+              },
+              "bodyRef": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "headers",
+              "bodyRef"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "event": {
+                "$ref": "#/$defs/message"
+              }
+            },
+            "required": [
+              "event"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "media.process",
+      "name": "Media transformation",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "in-process",
+        "https"
+      ],
+      "semantics": "Declare supported formats, size limits and resource bounds.",
+      "operations": [
+        {
+          "name": "transform",
+          "request": {
+            "type": "object",
+            "properties": {
+              "inputRef": {
+                "$ref": "#/$defs/string"
+              },
+              "options": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "inputRef",
+              "options"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "outputRef": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "outputRef"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "analytics.query",
+      "name": "Analytical queries",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https",
+        "sql.postgres",
+        "duckdb-embedded"
+      ],
+      "semantics": "Declare dialect, read permissions, freshness and limits.",
+      "operations": [
+        {
+          "name": "query",
+          "request": {
+            "type": "object",
+            "properties": {
+              "statement": {
+                "$ref": "#/$defs/string"
+              },
+              "params": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/json"
+                }
+              }
+            },
+            "required": [
+              "statement",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "rows": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/object"
+                }
+              }
+            },
+            "required": [
+              "rows"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "ai.inference",
+      "name": "Model inference",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https",
+        "in-process"
+      ],
+      "semantics": "Declare model, input limits, data handling and output validation.",
+      "operations": [
+        {
+          "name": "generate",
+          "request": {
+            "type": "object",
+            "properties": {
+              "input": {
+                "$ref": "#/$defs/json"
+              },
+              "options": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "input",
+              "options"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "output": {
+                "$ref": "#/$defs/json"
+              }
+            },
+            "required": [
+              "output"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "ai.embedding",
+      "name": "Embedding generation",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https",
+        "in-process"
+      ],
+      "semantics": "Vector dimension, model identity and normalization must match consumers.",
+      "operations": [
+        {
+          "name": "embed",
+          "request": {
+            "type": "object",
+            "properties": {
+              "texts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/string"
+                }
+              }
+            },
+            "required": [
+              "texts"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "vectors": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/number"
+                  }
+                }
+              },
+              "model": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "vectors",
+              "model"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "telemetry.logs",
+      "name": "Log export",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "otlp-grpc",
+        "otlp-http",
+        "stdout",
+        "loki-http"
+      ],
+      "semantics": "Declare encoding, redaction, buffering and failure policy.",
+      "operations": [
+        {
+          "name": "emit",
+          "request": {
+            "type": "object",
+            "properties": {
+              "record": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "record"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "accepted": {
+                "$ref": "#/$defs/bool"
+              }
+            },
+            "required": [
+              "accepted"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "telemetry.metrics",
+      "name": "Metric export",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "otlp-grpc",
+        "otlp-http",
+        "prometheus"
+      ],
+      "semantics": "Declare instrument type, units, label limits and temporality.",
+      "operations": [
+        {
+          "name": "record",
+          "request": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/string"
+              },
+              "value": {
+                "$ref": "#/$defs/number"
+              },
+              "labels": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "name",
+              "value",
+              "labels"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "accepted": {
+                "$ref": "#/$defs/bool"
+              }
+            },
+            "required": [
+              "accepted"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "telemetry.traces",
+      "name": "Trace export",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "otlp-grpc",
+        "otlp-http",
+        "jaeger-otlp"
+      ],
+      "semantics": "Declare context propagation and sampling policy.",
+      "operations": [
+        {
+          "name": "export",
+          "request": {
+            "type": "object",
+            "properties": {
+              "spans": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/object"
+                }
+              }
+            },
+            "required": [
+              "spans"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "accepted": {
+                "$ref": "#/$defs/bool"
+              }
+            },
+            "required": [
+              "accepted"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "secrets.read",
+      "name": "Secret retrieval",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https",
+        "in-process"
+      ],
+      "semantics": "Authorize access per identity; never embed secret values in manifests or logs.",
+      "operations": [
+        {
+          "name": "read",
+          "request": {
+            "type": "object",
+            "properties": {
+              "secretRef": {
+                "$ref": "#/$defs/string"
+              },
+              "version": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "secretRef",
+              "version"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "handle": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "handle"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "flags.evaluate",
+      "name": "Feature evaluation",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https",
+        "in-process"
+      ],
+      "semantics": "Define typed defaults, evaluation context and failure behavior.",
+      "operations": [
+        {
+          "name": "evaluate",
+          "request": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "$ref": "#/$defs/string"
+              },
+              "context": {
+                "$ref": "#/$defs/object"
+              },
+              "defaultValue": {
+                "$ref": "#/$defs/json"
+              }
+            },
+            "required": [
+              "key",
+              "context",
+              "defaultValue"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/json"
+              }
+            },
+            "required": [
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "runtime.oci",
+      "name": "Container runtime target",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "docker-engine-api",
+        "kubernetes-api",
+        "podman-api"
+      ],
+      "semantics": "Declare platform, resource limits, network policy and isolation.",
+      "operations": [
+        {
+          "name": "run",
+          "request": {
+            "type": "object",
+            "properties": {
+              "imageDigest": {
+                "$ref": "#/$defs/string"
+              },
+              "resources": {
+                "$ref": "#/$defs/object"
+              },
+              "policy": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "imageDigest",
+              "resources",
+              "policy"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "executionRef": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "executionRef"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "delivery.deploy",
+      "name": "Deployment target",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "kubernetes-api",
+        "helm-cli",
+        "argocd-api"
+      ],
+      "semantics": "Requires explicit environment authorization and rollback policy.",
+      "operations": [
+        {
+          "name": "deploy",
+          "request": {
+            "type": "object",
+            "properties": {
+              "artifactDigest": {
+                "$ref": "#/$defs/string"
+              },
+              "environment": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "artifactDigest",
+              "environment"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "deploymentRef": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "deploymentRef"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "sql.sqlite",
+      "name": "SQLite embedded SQL",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "sqlite-embedded"
+      ],
+      "semantics": "Embedded SQL, file locking and transaction behavior differ from network SQL.",
+      "operations": [
+        {
+          "name": "query",
+          "request": {
+            "type": "object",
+            "properties": {
+              "statement": {
+                "$ref": "#/$defs/string"
+              },
+              "params": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/json"
+                }
+              }
+            },
+            "required": [
+              "statement",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "rows": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/object"
+                }
+              }
+            },
+            "required": [
+              "rows"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "transaction",
+          "request": {
+            "type": "object",
+            "properties": {
+              "statements": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/statement"
+                }
+              }
+            },
+            "required": [
+              "statements"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/object"
+                  }
+                }
+              }
+            },
+            "required": [
+              "results"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "vector.search",
+      "name": "Vector database",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https",
+        "postgres-wire"
+      ],
+      "semantics": "Match embedding model, dimension, distance metric and filter semantics.",
+      "operations": [
+        {
+          "name": "upsert",
+          "request": {
+            "type": "object",
+            "properties": {
+              "collection": {
+                "$ref": "#/$defs/string"
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/object"
+                }
+              }
+            },
+            "required": [
+              "collection",
+              "points"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "$ref": "#/$defs/int"
+              }
+            },
+            "required": [
+              "count"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "search",
+          "request": {
+            "type": "object",
+            "properties": {
+              "collection": {
+                "$ref": "#/$defs/string"
+              },
+              "vector": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/number"
+                }
+              },
+              "limit": {
+                "$ref": "#/$defs/int"
+              },
+              "filter": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "collection",
+              "vector",
+              "limit",
+              "filter"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "hits": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/object"
+                }
+              }
+            },
+            "required": [
+              "hits"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "graphql.api",
+      "name": "GraphQL backend",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https"
+      ],
+      "semantics": "Pin schema and operation documents. Enforce field and operation authorization.",
+      "operations": [
+        {
+          "name": "execute",
+          "request": {
+            "type": "object",
+            "properties": {
+              "document": {
+                "$ref": "#/$defs/string"
+              },
+              "variables": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "document",
+              "variables"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/object"
+              },
+              "errors": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/object"
+                }
+              }
+            },
+            "required": [
+              "data",
+              "errors"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "external.action",
+      "name": "External integration",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https"
+      ],
+      "semantics": "Pin operation IDs, schemas and scopes. Restrict destinations and retries.",
+      "operations": [
+        {
+          "name": "invoke",
+          "request": {
+            "type": "object",
+            "properties": {
+              "operationId": {
+                "$ref": "#/$defs/string"
+              },
+              "request": {
+                "$ref": "#/$defs/httpRequest"
+              }
+            },
+            "required": [
+              "operationId",
+              "request"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "response": {
+                "$ref": "#/$defs/httpResponse"
+              }
+            },
+            "required": [
+              "response"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "rules.evaluate",
+      "name": "Business rules",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "in-process"
+      ],
+      "semantics": "Pin rules and evaluation order. Define conflict handling and deterministic inputs.",
+      "operations": [
+        {
+          "name": "evaluate",
+          "request": {
+            "type": "object",
+            "properties": {
+              "ruleSetRef": {
+                "$ref": "#/$defs/string"
+              },
+              "facts": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "ruleSetRef",
+              "facts"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "decisions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/object"
+                }
+              }
+            },
+            "required": [
+              "decisions"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "data.pipeline",
+      "name": "Data pipeline",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https",
+        "in-process"
+      ],
+      "semantics": "Declare source, destination, checkpoints and duplicate handling.",
+      "operations": [
+        {
+          "name": "run",
+          "request": {
+            "type": "object",
+            "properties": {
+              "pipelineRef": {
+                "$ref": "#/$defs/string"
+              },
+              "input": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "pipelineRef",
+              "input"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "executionRef": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "executionRef"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "content.read",
+      "name": "Content management",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "https"
+      ],
+      "semantics": "Define publication state, locale, authorization and revision semantics.",
+      "operations": [
+        {
+          "name": "get",
+          "request": {
+            "type": "object",
+            "properties": {
+              "collection": {
+                "$ref": "#/$defs/string"
+              },
+              "id": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "collection",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "document": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "document"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "ui.mobile",
+      "name": "Mobile frontend",
+      "version": "1.0.0",
+      "status": "proposed",
+      "protocols": [
+        "in-process"
+      ],
+      "semantics": "Declare target platform, signing policy and artifact format.",
+      "operations": [
+        {
+          "name": "build",
+          "request": {
+            "type": "object",
+            "properties": {
+              "target": {
+                "$ref": "#/$defs/string"
+              },
+              "configuration": {
+                "$ref": "#/$defs/object"
+              }
+            },
+            "required": [
+              "target",
+              "configuration"
+            ],
+            "additionalProperties": false
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "artifactRef": {
+                "$ref": "#/$defs/string"
+              }
+            },
+            "required": [
+              "artifactRef"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    }
+  ],
+  "$id": "urn:arcline:port-registry:1"
+}

@@ -1,34 +1,40 @@
 .hub { max-width: 1280px; margin: 0 auto; padding: 20px 0 48px; color: inherit; }
 .nav, .filters, .badges { display: flex; gap: 12px; align-items: center; }
 .nav { justify-content: space-between; margin-bottom: 20px; }
-.hub button { cursor: pointer; border: 1px solid #64748b; border-radius: 8px; padding: 9px 15px; font: inherit; }
+.hub button { cursor: pointer; border: 1px solid #64748b; border-radius: 8px; padding: 6px 10px; font: inherit; font-size: .82rem; }
 .hub button:disabled { opacity: .6; cursor: wait; }
-.hero { display: flex; justify-content: space-between; align-items: center; padding: 32px; border-radius: 20px; background: linear-gradient(120deg, #172554, #3730a3 65%, #0e7490); color: white; }
-.hero h1 { font-size: clamp(2rem, 5vw, 3.3rem); margin: 4px 0; letter-spacing: -.05em; }
+.hero { display: flex; align-items: center; padding: 8px 0; }
+.hero h1 { font-size: 1.5rem; margin: 4px 0; letter-spacing: -.05em; }
 .hero p { margin: 6px 0; }
-.kicker { font-size: .75rem; font-weight: 700; letter-spacing: .16em; color: #c7d2fe; }
-.heroMark { font-size: 5rem; opacity: .5; }
-.filters { align-items: end; margin: 24px 0; flex-wrap: wrap; }
+.filters { align-items: end; margin: 14px 0; flex-wrap: wrap; }
 .hub label { display: grid; gap: 6px; font-weight: 600; font-size: .9rem; }
 .filters label:first-child { flex: 1; min-width: 180px; }
-.hub input, .hub select, .hub textarea { box-sizing: border-box; padding: 10px 12px; border: 1px solid #94a3b8; border-radius: 8px; font: inherit; color: inherit; background: transparent; }
+.hub input, .hub select, .hub textarea { box-sizing: border-box; padding: 6px 9px; border: 1px solid #94a3b8; border-radius: 8px; font: inherit; color: inherit; background: transparent; }
 .hub select option { color: #172554; }
 .hub textarea { min-height: 90px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 18px; }
 .card, .panel { border: 1px solid #94a3b855; border-radius: 16px; overflow: hidden; background: #64748b0b; }
 .card { display: flex; flex-direction: column; }
-.art { display: grid; place-items: center; height: 105px; font-size: 3rem; color: #c7d2fe; background: linear-gradient(125deg, #1e3a8a, #4338ca); }
-.card:nth-child(3n+2) .art { background: linear-gradient(125deg, #0f766e, #0369a1); }
-.card:nth-child(3n) .art { background: linear-gradient(125deg, #7e22ce, #be185d); }
 .cardBody { display: flex; flex: 1; flex-direction: column; align-items: start; gap: 8px; padding: 18px; }
 .cardBody h3, .cardBody p { margin: 0; }
 .cardBody button { margin-top: auto; }
 .badges span { font-size: .7rem; font-weight: 700; padding: 4px 8px; border-radius: 20px; background: #6366f126; color: inherit; }
 .muted { opacity: .75; font-size: .9rem; }
 .panel { margin-top: 22px; padding: 24px; }
+.panel h3 { margin-top: 20px; }
 .panel form, form.panel { display: grid; gap: 14px; }
 .panel form button, form.panel button { justify-self: start; }
 .thread { margin: 16px 0; padding: 16px; border: 1px solid #94a3b855; border-radius: 12px; }
 .reply { padding-left: 12px; border-left: 2px solid #6366f1; }
 .error { color: #dc2626; }
-@media (max-width: 600px) { .hero, .panel { padding: 18px; } .heroMark { display: none; } }
+@media (max-width: 600px) { .panel { padding: 18px; } }
+.detailTabs, .breadcrumbs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+.detailTabs button[aria-pressed='true'], .file[aria-pressed='true'] { background: #312e65; color: #eeeaff; border-color: #a99aff; }
+.source { display: grid; grid-template-columns: minmax(155px, 240px) minmax(0, 1fr); gap: 14px; margin-top: 14px; align-items: start; }
+.files, .preview { min-width: 0; border: 1px solid #94a3b855; border-radius: 8px; padding: 10px; }
+.files { display: grid; gap: 4px; max-height: 65vh; overflow: auto; }
+.breadcrumbs { margin: 0 0 6px; }
+.file { width: 100%; text-align: left; overflow-wrap: anywhere; }
+.preview h3 { margin: 4px 0 12px; font-size: .92rem; overflow-wrap: anywhere; }
+.preview pre { margin: 0; padding: 14px; max-height: 65vh; overflow: auto; background: #111621; border-radius: 6px; font-size: .8rem; line-height: 1.6; }
+@media (max-width: 650px) { .source { grid-template-columns: minmax(0, 1fr); } .files { max-height: 36vh; } }
