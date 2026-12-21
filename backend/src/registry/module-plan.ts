@@ -42,7 +42,9 @@ export function planModules(doc: CompositionDocument, blueprintId: string,
       const m = selected.get(id);
       const entrypoint = m?.files.find(f => f.path === m.manifest.entrypoint)?.content ?? '';
       const check = m?.files.find(f => f.path === 'src/contract-check.mjs')?.content ?? '';
-      return (entrypoint + (check ? '\nConsumer contract checks:\n' + check : '')).slice(0, 30000);
+      const guide = m?.files.find(f => f.path === 'src/adapter-guide.md')?.content ?? '';
+      return ((guide ? 'Port interface guide:\n' + guide + '\n' : '') + entrypoint +
+        (check ? '\nConsumer contract checks:\n' + check : '')).slice(0, 30000);
     };
     tasks.push({ edgeIndex: index, request: { sourcePort: offer, targetPort: structuredClone(need),
       sourceContract: contract, targetContract: contract, runtime: 'node',

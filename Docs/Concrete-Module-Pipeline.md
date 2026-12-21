@@ -35,6 +35,8 @@ Consumers can add `src/contract-check.mjs` exporting
 `checkAdapter({ adapt, sourcePort, targetPort })` to run behavioral checks
 against test doubles inside the isolated checker. AI adapters export
 `async adapt(providerPort, context)` and return the consumer port.
+Modules can include `src/adapter-guide.md` to describe method signatures and
+example input and output for the adapter generator.
 
 ## Local setup
 
