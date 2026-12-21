@@ -22,3 +22,8 @@
   .tabs { margin-left: 0; }
   .back, .outline { padding: 6px 8px; }
 }
+
+.top { min-height: 40px; }
+.tabs { overflow-x: auto; }
+.tabs button { padding: 6px 8px; }
+.top svg { width: 15px; height: 15px; }

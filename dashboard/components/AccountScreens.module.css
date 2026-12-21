@@ -5,7 +5,7 @@
 .authBrand { display: flex; align-items: center; gap: 18px; }
 .authBrand > span:last-child { border-left: 1px solid #45425e; padding-left: 18px; color: #a7b0c8; font-size: .83rem; }
 .authLayout { width: min(1120px, 100%); margin: clamp(35px, 9vh, 110px) auto; display: grid; grid-template-columns: 1.15fr .85fr; gap: clamp(32px, 8vw, 110px); align-items: center; }
-.hero h1 { max-width: 650px; font-size: clamp(2.6rem, 5.5vw, 5rem); letter-spacing: -.065em; line-height: 1.02; margin: 18px 0; }
+.hero h1 { max-width: 650px; font-size: clamp(2rem, 3vw, 3rem); letter-spacing: -.065em; line-height: 1.02; margin: 18px 0; }
 .hero > p, .authCard > p, .pageHeading p { color: #b4bfd4; }
 .hero > p { font-size: 1.1rem; max-width: 470px; }
 .illustration { display: flex; align-items: center; margin-top: 38px; padding: 28px 18px; border: 1px solid #39364e; border-radius: 18px; background-color: #1c2031; background-image: radial-gradient(#4b4767 1px, transparent 1px); background-size: 16px 16px; }
@@ -14,38 +14,38 @@
 .heroNode small { display: block; color: #a6b0c8; font-size: .62rem; font-weight: 500; }
 .heroLine { width: 15px; border-top: 2px solid #8474c3; }
 .authCard, .settingsCard, .dialog { background: #1c2333; border: 1px solid #364159; border-radius: 18px; padding: clamp(20px, 3vw, 34px); box-shadow: 0 16px 45px #080b151f; }
-.authCard h2 { font-size: 1.9rem; letter-spacing: -.04em; margin: 7px 0; }
+.authCard h2 { font-size: 1.45rem; letter-spacing: -.04em; margin: 7px 0; }
 .authCard > p { margin: 0 0 22px; }
 .authCard form, .settingsCard form { max-width: none; }
 .authCard small, .settingsCard small { color: #aab6cc; }
 .demo { display: grid; gap: 7px; margin-top: 16px; }
 .switch { border-top: 1px solid #354058; margin-top: 22px; padding-top: 15px; color: #b7c2d6; font-size: .9rem; }
 .switch button, .topbar nav button, .brandButton, .logout { background: transparent; color: #c0b4ff; padding: 5px; }
-.topbar { display: flex; align-items: center; gap: 24px; border-bottom: 1px solid #323a4e; padding: 16px 0; }
+.topbar { display: flex; align-items: center; gap: 24px; border-bottom: 1px solid #323a4e; padding: 9px 0; margin-bottom: 0; }
 .topbar nav, .accountNav, .profileButton, .cardActions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .topbar nav button, .logout { color: #bdc8dc; padding: 8px 10px; font-size: .9rem; }
 .accountNav { margin-left: auto; }
 .profileButton { background: #252d40; border-color: #3b465e; color: #e4e9f6; padding: 4px 10px 4px 5px; font-size: .88rem; }
 .avatar { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: linear-gradient(135deg, #6453ad, #343b68); color: #fff; font-size: .75rem; font-weight: 750; flex-shrink: 0; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
-.large { width: 92px; height: 92px; font-size: 1.65rem; }
-.home { padding-top: clamp(22px, 4vw, 55px); }
+.large { width: 64px; height: 64px; font-size: 1.65rem; }
+.home { padding-top: 20px; }
 .pageHeading, .listBar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .pageHeading h1 { margin: 5px 0; letter-spacing: -.05em; }
 .pageHeading p { margin: 0; }
-.listBar { margin: 35px 0 16px; border-bottom: 1px solid #313a50; padding-bottom: 12px; }
+.listBar { margin: 18px 0 12px; border-bottom: 1px solid #313a50; padding-bottom: 12px; }
 .listBar small { background: #30364d; color: #bdb4ff; border-radius: 20px; padding: 3px 8px; }
 .listBar input { width: min(260px, 100%); }
-.projectGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 18px; }
-.projectCard { overflow: hidden; border: 1px solid #354058; background: #1b2232; border-radius: 15px; }
-.projectArt { height: 100px; display: grid; place-items: center; background-color: #242640; background-image: radial-gradient(#565076 1px, transparent 1px), linear-gradient(125deg, #343050, #202c40); background-size: 18px 18px, auto; }
-.projectArt span { font-size: 2.6rem; color: #b2a4ff; }
-.projectBody { padding: 18px; display: grid; gap: 9px; }
-.projectBody h2, .projectBody p { margin: 0; overflow-wrap: anywhere; }
+.projectGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(266px, 100%), 310px)); gap: 12px; }
+.projectCard { position: relative; overflow: hidden; border: 1px solid #354058; background: #1b2232; border-radius: 15px; }
+.projectArt { height: 36px; width: 36px; border-radius: 9px; position: absolute; top: 14px; left: 14px; display: grid; place-items: center; background-color: #242640; background-image: radial-gradient(#565076 1px, transparent 1px), linear-gradient(125deg, #343050, #202c40); background-size: 18px 18px, auto; }
+.projectArt span { font-size: 1.25rem; color: #b2a4ff; }
+.projectBody { padding: 14px; display: grid; gap: 6px; }
+.projectBody h2, .projectBody p { margin: 0 0 0 46px; overflow-wrap: anywhere; }
 .projectBody p, .projectBody small { color: #aab6cc; }
-.projectBody small { font-size: .75rem; }
+.projectBody small { margin-top: 4px; font-size: .75rem; }
 .cardActions { margin-top: 5px; }
-.cardActions button { font-size: .82rem; padding: 7px 10px; }
+.cardActions button { font-size: .77rem; padding: 5px 8px; }
 .empty { display: grid; justify-items: center; gap: 8px; text-align: center; border: 1px dashed #414c65; border-radius: 16px; padding: 45px 18px; background: #191f2e; }
 .empty span { color: #b2a4ff; font-size: 2rem; }
 .empty h2, .empty p { margin: 0; }
@@ -65,3 +65,7 @@
   .topbar { gap: 8px; flex-wrap: wrap; }
   .authBrand > span:last-child { display: none; }
 }
+
+.projectBody h2 { font-size: 1rem; }
+.projectBody p { font-size: .8rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.settingsCard form > button, .settingsCard > button { justify-self: start; }
