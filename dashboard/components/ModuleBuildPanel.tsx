@@ -43,6 +43,7 @@ export function ModuleBuildPanel({ projectId, token, blueprint, doc, dirty, onIm
   projectId: string; token: string; blueprint?: LabBlueprint; doc: LabDocument; dirty: boolean; onImport: (doc: LabDocument) => void;
 }) {
   const [items, setItems] = useState<Listing[]>([]);
+  const [imports, setImports] = useState<string[]>([]);
   const [selections, setSelections] = useState<Selection>({});
   const [edges, setEdges] = useState<string[]>([]);
   const [baseUrl, setBaseUrl] = useState('http://127.0.0.1:8083/v1');
@@ -53,7 +54,21 @@ export function ModuleBuildPanel({ projectId, token, blueprint, doc, dirty, onIm
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let active = true;
-    hubRequest<Listing[]>(token, '/modules').then(v => { if (active) setItems(v.filter(x => !!x.manifest)); })
+    hubRequest<Listing[]>(token, '/modules').then(v => {
+      if (!active) return;
+      const concrete = v.filter(x => !!x.manifest);
+      setItems(concrete);
+      const latest = new Map<string, Listing>();
+      const compare = (a: string, b: string) => {
+        const x = a.split('.').map(Number), y = b.split('.').map(Number);
+        return (x[0] - y[0]) || (x[1] - y[1]) || (x[2] - y[2]);
+      };
+      for (const item of concrete) {
+        const id = item.manifest!.id, previous = latest.get(id);
+        if (!previous || compare(item.version, previous.version) > 0) latest.set(id, item);
+      }
+      setImports([...latest.values()].map(item => item.id));
+    })
       .catch(e => { if (active) setError(e.message); });
     return () => { active = false; };
   }, [token]);
@@ -92,8 +107,19 @@ export function ModuleBuildPanel({ projectId, token, blueprint, doc, dirty, onIm
   return <section style={{ display: 'grid', gap: 10, maxWidth: 720 }} aria-label="ModuleHub build">
     <h3>ModuleHub build</h3>
     <p>Import validated module metadata, save the composition, then select uploaded versions. Standard validation checks direct connections. The build also checks explicitly allowed AI adapter edges.</p>
-    <button className="secondary" disabled={!items.length} onClick={() => {
-      try { onImport(importHubModules(doc, items)); setError(''); }
+    <details>
+      <summary>Choose Hub modules to import ({imports.length})</summary>
+      {items.map(item => <label key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <input type="checkbox" checked={imports.includes(item.id)} onChange={e => {
+          const checked = e.target.checked;
+          setImports(previous => checked ? [...previous.filter(id =>
+            items.find(x => x.id === id)?.manifest?.id !== item.manifest?.id), item.id] : previous.filter(id => id !== item.id));
+        }} />
+        {item.name} · {item.version}
+      </label>)}
+    </details>
+    <button className="secondary" disabled={!imports.length} onClick={() => {
+      try { onImport(importHubModules(doc, items.filter(item => imports.includes(item.id)))); setError(''); }
       catch (e) { setError((e as Error).message); }
     }}>Import Hub module metadata</button>
     {blueprint && <>

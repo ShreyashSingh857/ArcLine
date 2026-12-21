@@ -25,9 +25,9 @@ export class BuildsService {
     const build = await this.db.build.findFirst({ where: { id: buildId, projectId, project: { ownerId: userId } },
       select: { id: true, revision: true, status: true, error: true, result: true } });
     if (!build) throw new NotFoundException('Build not found');
-    const result = build.result as { files?: unknown } | null;
+    const result = build.result as { files?: unknown; attempts?: unknown } | null;
     return { id: build.id, revision: build.revision, status: build.status,
       ...(build.error ? { error: build.error } : {}),
-      ...(build.status === 'completed' && result && Array.isArray(result.files) ? { files: result.files } : {}) };
+      ...(build.status === 'completed' && result && Array.isArray(result.files) ? { files: result.files, attempts: result.attempts ?? 1 } : {}) };
   }
 }

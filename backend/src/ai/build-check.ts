@@ -104,7 +104,7 @@ export async function checkBuild(files: GeneratedFile[], testSource?: string): P
     return { ok: true, output: result.stdout.slice(-12000), lockfile };
   } catch (error) {
     const e = error as { stdout?: string; stderr?: string; message?: string };
-    const output = [e.stdout, e.stderr, e.message].filter(Boolean).join('\n').replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
+    const output = ([e.stdout, e.stderr].filter(Boolean).join('\n') || e.message || 'Isolated check failed').replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
       .replace(/(?:sk-|sk_)[a-zA-Z0-9_-]+/g, '[redacted]').slice(-12000);
     return { ok: false, output };
   } finally {

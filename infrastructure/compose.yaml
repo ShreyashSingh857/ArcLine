@@ -74,6 +74,9 @@ services:
       LOG_COLLECTOR_URL: http://log-collector:3100/events
       LOG_COLLECTOR_TOKEN: ${LOG_COLLECTOR_TOKEN:-}
       DATABASE_URL: postgresql://arcline_app:${ARCLINE_DB_PASSWORD:?Set ARCLINE_DB_PASSWORD}@postgres:5432/arcline
+      MODULEHUB_INTERNAL_URL: http://modulehub:3002
+      ARCLINE_AI_ENCRYPTION_KEY: ${ARCLINE_AI_ENCRYPTION_KEY:-}
+      ARCLINE_AI_ALLOWED_URLS: "${ARCLINE_AI_ALLOWED_URLS:-http://127.0.0.1:8083/v1,http://localhost:8083/v1,https://api.openai.com/v1}"
       JWT_SECRET: ${JWT_SECRET:-}
       DASHBOARD_ORIGIN: http://localhost:3000
       PORT: "3001"

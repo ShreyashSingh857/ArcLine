@@ -26,6 +26,6 @@ assert.equal((await call('/api/orders', { method: 'POST', body: order, key, stat
 assert.equal((await call('/api/orders/' + created.id)).id, created.id);
 assert.equal((await call('/api/products')).find(p => p.id === product.id).stock, product.stock - 1);
 await call('/api/orders', { method: 'POST', body: { ...order, items: [] }, status: 400 });
-await call('/api/orders', { method: 'POST', body: { ...order, items: [{ productId: 'missing', quantity: 1 }] }, status: 409 });
+await call('/api/orders', { method: 'POST', body: { ...order, items: [{ productId: '00000000-0000-4000-8000-000000000000', quantity: 1 }] }, status: 409 });
 await call('/api/orders', { method: 'POST', body: { ...order, customer: { ...order.customer, name: 'Changed' } }, key, status: 409 });
 console.log('Commerce smoke passed: storefront, catalog, checkout, idempotency, stock and error handling.');

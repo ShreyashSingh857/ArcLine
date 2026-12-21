@@ -17,6 +17,14 @@ describe('AI adapters', () => {
     await expect(generateAdapter({ ...config, baseUrl: 'http://example.com/v1' },
       { sourcePort: {}, targetPort: {}, sourceContract: {}, targetContract: {}, runtime: 'node' })).rejects.toThrow('HTTPS');
   });
+  it('retries a malformed model response with a JSON instruction', async () => {
+    const fetcher = jest.fn()
+      .mockResolvedValueOnce({ ok:true, json:async () => ({ choices:[{ message:{ content:'incomplete' } }] }) })
+      .mockResolvedValueOnce({ ok:true, json:async () => ({ choices:[{ message:{ content:JSON.stringify({files:[file]}) } }] }) });
+    await expect(generateAdapter(config, {sourcePort:{},targetPort:{},sourceContract:{},targetContract:{},runtime:'node'}, fetcher)).resolves.toEqual([file]);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(fetcher.mock.calls[1][1].body).response_format).toEqual({type:'json_object'});
+  });
   it('passes diagnostics to repair and stops when the build succeeds', async () => {
     const build = jest.fn().mockResolvedValueOnce({ ok: false, error: 'type error' }).mockResolvedValueOnce({ ok: true });
     const repair = jest.fn().mockResolvedValue([file]);

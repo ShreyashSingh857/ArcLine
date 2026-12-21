@@ -82,9 +82,16 @@ export function assembleModules(input: AssemblyInput): GeneratedFile[] {
   add('server.mjs', runtime);
   add('package.json', JSON.stringify({ name: 'arcline-application', private: true, type: 'module',
     scripts: { start: 'node server.mjs' }, dependencies: Object.fromEntries([...dependencies].sort(([a], [b]) => a.localeCompare(b))) }, null, 2) + '\n');
-  add('Dockerfile', 'FROM node:24-alpine\nWORKDIR /app\nCOPY package.json ./\nRUN npm install --omit=dev --ignore-scripts\nCOPY . .\nUSER node\nENV PORT=4000\nEXPOSE 4000\nCMD ["node", "server.mjs"]\n');
+  add('Dockerfile', 'FROM node:24-bookworm-slim\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund\nCOPY . .\nUSER node\nENV PORT=4000\nEXPOSE 4000\nCMD ["node", "server.mjs"]\n');
   add('.dockerignore', 'node_modules\n.git\n.env*\n');
-  add('compose.yaml', 'services:\n  app:\n    build: .\n    environment:\n      DATABASE_URL: ${DATABASE_URL:-}\n      PORT: 4000\n    ports:\n      - "127.0.0.1:4000:4000"\n');
+  const postgres = input.modules.some(m => m.manifest.provides.some(p => p.contractId === 'sql.postgres' && p.binding === 'postgres-pool'));
+  const database = postgres
+    ? '      DATABASE_URL: postgresql://app:${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}@postgres:5432/app\n'
+    : '      DATABASE_URL: ${DATABASE_URL:-}\n';
+  const services = postgres
+    ? '    depends_on:\n      postgres:\n        condition: service_healthy\n  postgres:\n    image: postgres:17-alpine\n    environment:\n      POSTGRES_USER: app\n      POSTGRES_DB: app\n      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}\n    healthcheck:\n      test: ["CMD-SHELL", "pg_isready -U app -d app"]\n      interval: 3s\n      timeout: 3s\n      retries: 20\n    volumes:\n      - appdata:/var/lib/postgresql/data\nvolumes:\n  appdata:\n'
+    : '';
+  add('compose.yaml', 'services:\n  app:\n    build: .\n    environment:\n' + database + '      PORT: 4000\n    ports:\n      - "127.0.0.1:${APP_HOST_PORT:-4000}:4000"\n' + services);
   return files;
 }
 

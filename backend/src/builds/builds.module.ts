@@ -4,6 +4,8 @@ import { ProjectsModule } from '../projects/projects.module';
 import { BuildsController } from './builds.controller';
 import { ConcreteBuildService } from './concrete-build.service';
 import { BuildsService } from './builds.service';
+import { ModuleBuildService } from './module-build.service';
+import { HubClient } from '../registry/hub-client';
 
-@Module({ imports: [AuthModule, ProjectsModule], controllers: [BuildsController], providers: [BuildsService, ConcreteBuildService] })
+@Module({ imports: [AuthModule, ProjectsModule], controllers: [BuildsController], providers: [BuildsService, ConcreteBuildService, ModuleBuildService, HubClient] })
 export class BuildsModule {}
