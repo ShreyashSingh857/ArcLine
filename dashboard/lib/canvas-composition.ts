@@ -2,6 +2,7 @@ import type { Blueprint } from './api.ts';
 import type { AbstractModule, LabBlueprint, LabDocument, Port } from './composition.ts';
 import { moduleOrigin, type CatalogModule } from './catalog.ts';
 import { nodeRole, roleVersionId } from './node-roles.ts';
+import { matchesPort } from './module-compatibility.ts';
 
 export const canvasId = 'arcline.saved-canvas';
 const defaults = new Map([
@@ -51,8 +52,13 @@ export function projectCanvas(canvas: Blueprint, doc: LabDocument, catalog: read
       : undefined;
     const providers = modules.get(mapped.get(source)!)?.provides ?? [];
     const consumers = modules.get(mapped.get(target)!)?.requires ?? [];
-    const pairs = providers.flatMap(p => consumers.filter(c => p.contractId === c.contractId).map(c => [p.id, c.id]));
-    const [sourcePort, targetPort] = pairs.length === 1 ? pairs[0] : ['unmapped', 'unmapped'];
+    const pairs = providers.flatMap(p => consumers
+      .filter(c => p.contractId === c.contractId && p.version === c.version && p.binding === c.binding)
+      .map(c => ({ ids: [p.id, c.id], direct: matchesPort(p, c) })));
+    const direct = pairs.filter(pair => pair.direct);
+    // One contract-aligned shape mismatch can still be reviewed for an adapter.
+    const [sourcePort, targetPort] = (direct.length === 1 ? direct[0].ids : pairs.length === 1 ? pairs[0].ids : undefined)
+      ?? ['unmapped', 'unmapped'];
     return { id, source, target,
       sourcePort: providers.find(p => p.id === old?.sourcePort)?.id ?? sourcePort,
       targetPort: consumers.find(c => c.id === old?.targetPort)?.id ?? targetPort,

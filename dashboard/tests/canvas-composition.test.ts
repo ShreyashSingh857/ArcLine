@@ -44,6 +44,21 @@ test('uses ModuleHub demo version IDs and preserves selected drivers', () => {
   assert.equal(projectCanvas(demo, { ...doc, blueprints: [graph] }).edges[0].driverId, 'driver');
 });
 
+test('suggests a unique direct pairing and leaves incompatible bindings unmapped', () => {
+  const provider = { ...doc.modules[0], provides: [
+    { ...port, id: 'list', features: { shape: 'items' } },
+    { ...port, id: 'legacy', features: { shape: 'rows' } },
+  ] };
+  const consumer = { ...doc.modules[1], requires: [{ ...port, features: { shape: 'items' } }] };
+  const project = (requires: typeof consumer.requires) => projectCanvas(canvas, {
+    ...doc, modules: [provider, { ...consumer, requires }],
+  }).edges[0];
+  assert.equal(project(consumer.requires).sourcePort, 'list');
+  assert.equal(project([{ ...consumer.requires[0], binding: 'pool' }]).sourcePort, 'unmapped');
+  assert.equal(project([{ ...consumer.requires[0], version: '2' }]).sourcePort, 'unmapped');
+  assert.equal(project([{ ...consumer.requires[0], features: { shape: 'array' } }]).sourcePort, 'unmapped');
+});
+
 test('maps a pinned package to its exact imported profile and drops stale manual mappings', () => {
   const database = doc.modules[0];
   const item = { id: 'hub-db', name: database.name, version: database.version, versionId: 'hub-db-version',
