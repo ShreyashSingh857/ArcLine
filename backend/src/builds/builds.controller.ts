@@ -35,6 +35,11 @@ export class BuildsController {
     return this.builds.create(req.user.id, id);
   }
 
+  @Get(':id/builds')
+  list(@Req() req: { user: { id: string } }, @Param('id') id: string) {
+    return this.builds.list(req.user.id, id);
+  }
+
   @Get(':id/builds/:buildId')
   status(@Req() req: { user: { id: string } }, @Param('id') id: string, @Param('buildId') buildId: string) {
     return this.builds.status(req.user.id, id, buildId);

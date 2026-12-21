@@ -27,3 +27,11 @@
 .tabs { overflow-x: auto; }
 .tabs button { padding: 6px 8px; }
 .top svg { width: 15px; height: 15px; }
+
+.history { height: 100%; max-width: 980px; margin: 0 auto; padding: 24px; overflow: auto; }
+.history header, .history li { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.history h2, .history p { margin: 0 0 8px; }
+.history ul { margin: 16px 0 0; padding: 0; display: grid; gap: 8px; list-style: none; }
+.history li { padding: 12px; border: 1px solid #303746; border-radius: 8px; flex-wrap: wrap; }
+.history li span { display: block; margin: 4px 0; color: #aab6ca; font-size: .85rem; }
+.history details { font-size: .85rem; }

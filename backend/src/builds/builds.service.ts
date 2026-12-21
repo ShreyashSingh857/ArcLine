@@ -21,6 +21,20 @@ export class BuildsService {
     return { id: build.id, revision: build.revision, status: build.status };
   }
 
+  async list(userId: string, projectId: string) {
+    const project = await this.db.project.findFirst({
+      where: { id: projectId, ownerId: userId },
+      select: { id: true },
+    });
+    if (!project) throw new NotFoundException('Project not found');
+    return this.db.build.findMany({
+      where: { projectId, project: { ownerId: userId } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: 25,
+      select: { id: true, revision: true, status: true, error: true, createdAt: true, updatedAt: true },
+    });
+  }
+
   async status(userId: string, projectId: string, buildId: string) {
     const build = await this.db.build.findFirst({ where: { id: buildId, projectId, project: { ownerId: userId } },
       select: { id: true, revision: true, status: true, error: true, result: true } });
