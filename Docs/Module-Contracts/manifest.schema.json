@@ -1,0 +1,476 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:arcline:module-manifest:1",
+  "title": "Proposed ArcLine module manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "manifestVersion": {
+      "const": 1
+    },
+    "moduleId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "moduleVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "type": {
+      "enum": [
+        "ai",
+        "analytics",
+        "authorization",
+        "cache",
+        "content",
+        "database.document",
+        "database.graph",
+        "database.relational",
+        "database.timeseries",
+        "database.vector",
+        "delivery",
+        "featureflags",
+        "gateway",
+        "identity",
+        "integration",
+        "messaging.pubsub",
+        "messaging.queue",
+        "messaging.stream",
+        "notification",
+        "observability",
+        "payment",
+        "pipeline",
+        "processing",
+        "rules",
+        "runtime",
+        "scheduler",
+        "search",
+        "secrets",
+        "service.graphql",
+        "service.grpc",
+        "service.http",
+        "storage.files",
+        "storage.object",
+        "ui.mobile",
+        "ui.web",
+        "worker",
+        "workflow"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "reference",
+        "digest"
+      ],
+      "additionalProperties": false
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "node",
+          "python",
+          "go",
+          "rust",
+          "java",
+          "dotnet",
+          "external",
+          "kotlin",
+          "dart"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "provides": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/provided"
+      }
+    },
+    "requires": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/required"
+      }
+    },
+    "configSchema": {
+      "type": "object"
+    },
+    "security": {
+      "type": "object",
+      "properties": {
+        "permissionScopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "secretRefs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "permissionScopes",
+        "secretRefs"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "manifestVersion",
+    "moduleId",
+    "moduleVersion",
+    "type",
+    "source",
+    "targets",
+    "provides",
+    "requires",
+    "configSchema",
+    "security"
+  ],
+  "$defs": {
+    "provided": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "enum": [
+            "ai.embedding",
+            "ai.inference",
+            "analytics.query",
+            "cache.kv",
+            "data.document",
+            "data.graph",
+            "data.timeseries",
+            "delivery.deploy",
+            "files.access",
+            "flags.evaluate",
+            "http.ingress",
+            "http.openapi",
+            "identity.jwt",
+            "identity.oidc",
+            "jobs.execute",
+            "media.process",
+            "notify.email",
+            "notify.push",
+            "notify.sms",
+            "object.s3",
+            "payments.checkout",
+            "payments.events",
+            "policy.check",
+            "pubsub.mqtt",
+            "queue.amqp",
+            "queue.jobs",
+            "rpc.grpc",
+            "runtime.oci",
+            "schedule.trigger",
+            "search.query",
+            "secrets.read",
+            "sql.mysql",
+            "sql.postgres",
+            "sql.sqlite",
+            "stream.kafka",
+            "telemetry.logs",
+            "telemetry.metrics",
+            "telemetry.traces",
+            "ui.web",
+            "workflow.run"
+          ]
+        },
+        "binding": {
+          "enum": [
+            "amqp-0-9-1",
+            "arango-http",
+            "argocd-api",
+            "bolt",
+            "couchbase-sdk",
+            "docker-engine-api",
+            "duckdb-embedded",
+            "firestore-sdk",
+            "gremlin-https",
+            "grpc-http2",
+            "helm-cli",
+            "http-local",
+            "https",
+            "in-process",
+            "jaeger-otlp",
+            "kafka-wire",
+            "kubernetes-api",
+            "loki-http",
+            "memcached-text",
+            "mongodb-wire",
+            "mqtt",
+            "mysql-wire",
+            "otlp-grpc",
+            "otlp-http",
+            "podman-api",
+            "posix",
+            "postgres-wire",
+            "prometheus",
+            "redis-resp",
+            "s3-http",
+            "smtp",
+            "sparql-https",
+            "sql.postgres",
+            "sqlite-embedded",
+            "sqs-http",
+            "stdout",
+            "webdav-https"
+          ]
+        },
+        "features": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              }
+            ]
+          }
+        },
+        "interfaceRef": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "binding",
+        "features"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "id": {
+                "enum": [
+                  "http.openapi",
+                  "rpc.grpc",
+                  "graphql.api",
+                  "external.action",
+                  "queue.amqp",
+                  "queue.jobs",
+                  "stream.kafka",
+                  "pubsub.mqtt",
+                  "workflow.run",
+                  "rules.evaluate"
+                ]
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "required": [
+              "interfaceRef"
+            ]
+          }
+        }
+      ]
+    },
+    "required": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "enum": [
+            "ai.embedding",
+            "ai.inference",
+            "analytics.query",
+            "cache.kv",
+            "data.document",
+            "data.graph",
+            "data.timeseries",
+            "delivery.deploy",
+            "files.access",
+            "flags.evaluate",
+            "http.ingress",
+            "http.openapi",
+            "identity.jwt",
+            "identity.oidc",
+            "jobs.execute",
+            "media.process",
+            "notify.email",
+            "notify.push",
+            "notify.sms",
+            "object.s3",
+            "payments.checkout",
+            "payments.events",
+            "policy.check",
+            "pubsub.mqtt",
+            "queue.amqp",
+            "queue.jobs",
+            "rpc.grpc",
+            "runtime.oci",
+            "schedule.trigger",
+            "search.query",
+            "secrets.read",
+            "sql.mysql",
+            "sql.postgres",
+            "sql.sqlite",
+            "stream.kafka",
+            "telemetry.logs",
+            "telemetry.metrics",
+            "telemetry.traces",
+            "ui.web",
+            "workflow.run"
+          ]
+        },
+        "binding": {
+          "enum": [
+            "amqp-0-9-1",
+            "arango-http",
+            "argocd-api",
+            "bolt",
+            "couchbase-sdk",
+            "docker-engine-api",
+            "duckdb-embedded",
+            "firestore-sdk",
+            "gremlin-https",
+            "grpc-http2",
+            "helm-cli",
+            "http-local",
+            "https",
+            "in-process",
+            "jaeger-otlp",
+            "kafka-wire",
+            "kubernetes-api",
+            "loki-http",
+            "memcached-text",
+            "mongodb-wire",
+            "mqtt",
+            "mysql-wire",
+            "otlp-grpc",
+            "otlp-http",
+            "podman-api",
+            "posix",
+            "postgres-wire",
+            "prometheus",
+            "redis-resp",
+            "s3-http",
+            "smtp",
+            "sparql-https",
+            "sql.postgres",
+            "sqlite-embedded",
+            "sqs-http",
+            "stdout",
+            "webdav-https"
+          ]
+        },
+        "features": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              }
+            ]
+          }
+        },
+        "interfaceRef": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "versionRange": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cardinality": {
+          "enum": [
+            "one",
+            "zeroOrOne",
+            "oneOrMore"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "versionRange",
+        "binding",
+        "features",
+        "cardinality"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "id": {
+                "enum": [
+                  "http.openapi",
+                  "rpc.grpc",
+                  "graphql.api",
+                  "external.action",
+                  "queue.amqp",
+                  "queue.jobs",
+                  "stream.kafka",
+                  "pubsub.mqtt",
+                  "workflow.run",
+                  "rules.evaluate"
+                ]
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "required": [
+              "interfaceRef"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

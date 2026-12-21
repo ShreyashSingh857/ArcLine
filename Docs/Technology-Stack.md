@@ -16,7 +16,29 @@
 | Local infrastructure | Docker Compose |
 | Tests | Unit tests and Playwright end-to-end tests |
 
-The user approved the Node.js/TypeScript direction. Use NestJS for both APIs, Next.js and React Flow for the dashboard, and TypeScript for ArcEngine. Choose compatible supported versions and pin lockfiles during setup. Node.js 24 LTS is the initial compatibility target, subject to dependency checks. Prisma is the proposed ORM. BullMQ/Redis is a queue candidate pending approval. Prometheus and Grafana integration is deferred. AI provider and MinIO image selection require review.
+The user approved Node.js/TypeScript for the platform and Prisma for the first
+generated Node.js/PostgreSQL application. Use NestJS for both platform APIs,
+Next.js and React Flow for the dashboard, and TypeScript for ArcEngine.
+Pin compatible toolchains and lockfiles. BullMQ/Redis remains a queue candidate
+pending approval. Prometheus and Grafana integration is deferred. The local
+MinIO image is approved only for local testing.
+
+## Generator expansion scope
+
+The first generated backend targets Node.js with NestJS, Prisma and PostgreSQL.
+The user approved planning additional generation paths
+
+- A SQL-oriented ORM or query builder, such as Drizzle or Kysely.
+- Direct parameterized SQL with the PostgreSQL driver and no ORM.
+
+These are future targets. Keep the versioned data definition independent of the
+ORM and language. Add Python, Go or Rust targets through separate generators
+when supported. Each target needs its own type mapping, migrations, tests and
+capability checks. See [Generator strategy](Generator-Strategy.md).
+
+Next.js is the platform dashboard. ArcEngine runs separately from the web
+request path and generated applications have no Next.js dependency unless a
+future target explicitly selects it.
 
 ## Dependency references
 

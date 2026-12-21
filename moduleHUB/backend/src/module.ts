@@ -5,6 +5,7 @@ import { Storage } from './storage';
 import { ModulesService } from './modules.service';
 import { ModulesController } from './modules.controller';
 import { HealthController } from './health/health.controller';
+import { demoCatalog } from './demo-catalog';
 
 @Module({
   imports: [DatabaseModule],
@@ -16,13 +17,9 @@ export class HubModule implements OnModuleInit {
   async onModuleInit() {
     // Local Compose uses production builds; seeding requires explicit opt-in.
     if (process.env.DEMO_SEED_ENABLED !== 'true') return;
-    for (const [id, name, description] of [
-      ['demo-rest-api', 'REST API starter', 'Example REST API module metadata.'],
-      ['demo-postgresql', 'PostgreSQL storage', 'Example relational storage module metadata.'],
-      ['demo-auth', 'JWT authentication', 'Example authentication module metadata.'],
-    ]) {
+    for (const [id, name, description] of demoCatalog) {
       await this.db.module.upsert({
-        where: { id }, update: {},
+        where: { id }, update: { name, description },
         create: { id, name, description, versionId: id + '-v1', version: '1.0.0', visibility: 'public', ownerId: 'system', isDemo: true },
       });
     }

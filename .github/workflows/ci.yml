@@ -137,3 +137,12 @@ jobs:
           docker compose -f infrastructure/compose.yaml --profile apps config --quiet
       - name: Build application images
         run: docker compose -f infrastructure/compose.yaml --profile apps build backend modulehub dashboard
+      - name: Verify isolated migration runner
+        run: |
+          docker build -t arcline-migration-runner:local backend/build-worker-image
+          printf 'generator client {\n  provider = "prisma-client-js"\n}\ndatasource db {\n  provider = "postgresql"\n}\nmodel Product {\n  id String @id\n}\n' |
+            docker run --rm --pull=never -i --network=none --read-only \
+              --tmpfs /tmp:rw,noexec,nosuid,size=64m --cap-drop=ALL \
+              --security-opt=no-new-privileges:true --user=1000:1000 \
+              --memory=512m --cpus=1 --pids-limit=128 arcline-migration-runner:local |
+            grep -q 'CREATE TABLE'

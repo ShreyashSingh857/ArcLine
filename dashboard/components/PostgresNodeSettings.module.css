@@ -1,0 +1,13 @@
+.settings { display: grid; gap: 10px; min-width: 0; padding-block: 12px; border-block: 1px solid #334155; }
+.settings h3, .settings p { margin: 0; }
+.settings h3 { font-size: .88rem; color: #e2e8f0; }
+.settings p { font-size: .76rem; line-height: 1.4; }
+.settings label { display: grid; gap: 4px; min-width: 0; color: #cbd5e1; font-size: .78rem; }
+.settings input, .settings select { width: 100%; min-width: 0; }
+.settings button { width: fit-content; }
+.settings .notice { color: #fcd58b; }
+.actions, .attachment { display: grid; gap: 6px; min-width: 0; }
+.attachment { padding: 8px; border: 1px solid #334155; border-radius: 6px; }
+.attachment input { font-size: .73rem; }
+.attachment summary { font-size: .76rem; overflow-wrap: anywhere; }
+.attachment pre { max-height: 130px; overflow: auto; padding: 6px; font-size: .72rem; background: #0f172a; }

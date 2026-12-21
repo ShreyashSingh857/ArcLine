@@ -8,7 +8,8 @@
     "dev": "nest start --watch",
     "test": "jest --runInBand",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev"
+    "prisma:migrate": "prisma migrate dev",
+    "worker": "node dist/build-worker/main.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
@@ -23,7 +24,8 @@
     "dotenv": "^17.0.0",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.0",

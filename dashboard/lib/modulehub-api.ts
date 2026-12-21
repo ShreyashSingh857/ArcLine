@@ -1,5 +1,7 @@
-export type HubModule = {
-  id: string; name: string; description: string; versionId: string; version: string;
+import { filterCatalog, type CatalogModule, type ModuleOrigin } from './catalog.ts';
+
+export type HubModule = CatalogModule & {
+  description: string;
   visibility: 'public' | 'private'; ownerId: string; isDemo: boolean;
 };
 export type Reply = { id: string; body: string; authorId: string; createdAt: string };
@@ -17,8 +19,6 @@ export async function hubRequest<T>(token: string, path: string, options: Reques
   return response.json() as Promise<T>;
 }
 
-export function filterModules(modules: HubModule[], query: string, visibility: string): HubModule[] {
-  const term = query.trim().toLowerCase();
-  return modules.filter(item => (!visibility || item.visibility === visibility) &&
-    (item.name + ' ' + item.description).toLowerCase().includes(term));
+export function filterModules(modules: HubModule[], query: string, visibility: string, origin: ModuleOrigin | '' = ''): HubModule[] {
+  return filterCatalog(modules.filter(item => !visibility || item.visibility === visibility), query, '', origin);
 }

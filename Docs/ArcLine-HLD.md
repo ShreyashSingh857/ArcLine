@@ -60,6 +60,19 @@ definition to produce schema, migrations, data access, API handlers, request
 validation and tests. Authorization must be explicit before endpoints are exposed.
 Review destructive migrations and preserve entity identity across renames.
 
+### Generation boundaries
+
+The Next.js dashboard edits definitions and displays build status. ArcLine
+authorizes and snapshots requests. ArcEngine consumes a versioned definition
+and a target selection in an isolated build environment. The initial target
+generates Node.js, NestJS, Prisma and PostgreSQL. Future generators can use a
+SQL-oriented ORM or direct SQL, and can target other languages.
+
+Build tools and generated runtimes are selected per target. Keep platform
+credentials outside build sandboxes. Bound AI repair attempts and validate
+each candidate in isolation. See [Generator strategy](Generator-Strategy.md)
+for the proposed build flow and performance checks.
+
 ## Business workflows and module integration
 
 The proposed Workflow Designer uses typed nodes with execution and data
