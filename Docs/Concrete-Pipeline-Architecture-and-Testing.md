@@ -129,8 +129,22 @@ The example account credentials are in
 5. Use base URL `http://127.0.0.1:8083/v1`, model
    `gemma-4-E4B-it-Q4_K_M.gguf` and key `local` for this local llama-server.
    Choose **Build from ModuleHub** and wait for completion. Record the build ID.
-6. Export that build with the command below, then start its Compose application
-   using the restart command above.
+6. Download build files. Export the JSON into a new directory and start its
+   Compose application using the commands below. Replace the JSON path with
+   the actual downloaded file path.
+
+```powershell
+node scripts/export-build-files.mjs "$HOME/Downloads/arcline-build-<build-id>.json" ".local-modules/manual-build-1"
+$env:APP_HOST_PORT = '4002'
+docker compose -p arcline-commerce-manual --env-file .local-modules/ecommerce-v2/deployment.env -f .local-modules/manual-build-1/compose.yaml up -d --build
+Remove-Item Env:APP_HOST_PORT
+```
+
+The existing deployment uses port 4001. The example uses port 4002 for the
+manual deployment.
+Use a different Compose project name for each independent database.
+
+For the example account and project, you can also export by build ID.
 
 ```powershell
 $env:ARCLINE_RESUME_BUILD = '<build-id>'
