@@ -66,6 +66,20 @@ const model = { schemaVersion: 1, entities: [
 ] };
 
 await mkdir(root, { recursive: true });
+const archiveDir = join(root, 'archives');
+await mkdir(archiveDir, { recursive:true });
+const archives = new Map();
+for (const name of names) {
+  const entries = await files(join(root, name));
+  const manifest = JSON.parse(entries.find(([p]) => p === 'arc-module.json')[1].toString());
+  const archive = zip(entries);
+  archives.set(name, archive);
+  await writeFile(join(archiveDir, name + '-' + manifest.version + '.zip'), archive);
+}
+if (process.env.ARCLINE_ARCHIVES_ONLY) {
+  console.log('Saved local module archives:', archiveDir);
+  process.exit(0);
+}
 let credentials = await optional(accessPath);
 if (!credentials) {
   credentials = { email: 'commerce-pipeline-' + randomUUID() + '@example.invalid', password: randomBytes(24).toString('hex') };
@@ -82,9 +96,8 @@ if (process.env.ARCLINE_RESUME_BUILD) {
 } else {
 const published = {};
 for (const name of names) {
-  const entries = await files(join(root, name));
-  const manifest = JSON.parse(entries.find(([p]) => p === 'arc-module.json')[1].toString());
-  const archive = zip(entries);
+  const archive = archives.get(name);
+  const manifest = JSON.parse(await readFile(join(root, name, 'arc-module.json'), 'utf8'));
   // Existing matching uploads may be reused only after verifying their actual source.
   const listing = await request(hub, '/modules', { token });
   let module;
