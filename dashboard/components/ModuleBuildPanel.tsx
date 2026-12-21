@@ -91,7 +91,7 @@ export function ModuleBuildPanel({ projectId, token, blueprint, doc, dirty, onIm
   }
   return <section style={{ display: 'grid', gap: 10, maxWidth: 720 }} aria-label="ModuleHub build">
     <h3>ModuleHub build</h3>
-    <p>Import validated module metadata, then select the uploaded versions for each blueprint node.</p>
+    <p>Import validated module metadata, save the composition, then select uploaded versions. Standard validation checks direct connections. The build also checks explicitly allowed AI adapter edges.</p>
     <button className="secondary" disabled={!items.length} onClick={() => {
       try { onImport(importHubModules(doc, items)); setError(''); }
       catch (e) { setError((e as Error).message); }
