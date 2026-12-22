@@ -16,6 +16,7 @@ describe('Node Prisma generation', () => {
     expect(pkg.dependencies['@nestjs/core']).toBe('11.2.14');
     expect(pkg.dependencies['@nestjs/platform-express']).toBe('11.2.14');
     expect(pkg.overrides['@prisma/config'].effect).toBe('3.22.1');
+    expect(pkg.overrides.prisma.mysql2).toBe('3.25.0');
   });
   it('is deterministic and includes explicit JWT and access checks', () => {
     const m = model();
