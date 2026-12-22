@@ -291,29 +291,34 @@ export function CompositionLab({
           </section>
           {blueprint.edges.length > 0 && <section className={styles.step} aria-label="Connection ports">
           <h3>Review connections</h3>
-          <p>For each arrow, choose the capability offered by its source and the matching capability required by its destination.</p>
+          <p>Bindings saved in Blueprint appear here. For older connections, choose the provided and required ports here or bind them in Blueprint.</p>
           {pendingConnections.length > 0 && <p><strong>{pendingConnections.length} {pendingConnections.length === 1 ? 'connection needs' : 'connections need'} ports.</strong></p>}
           {blueprint.edges.map(edge => {
             const change = (patch: Partial<typeof edge>) => updateBlueprint({ ...blueprint,
               edges: blueprint.edges.map(x => x.id === edge.id ? { ...x, ...patch } : x) });
             const provider = moduleFor(edge.source);
             const consumer = moduleFor(edge.target);
+            const canvasEdge = canvas?.edges.find(item => item.id === edge.id);
+            const boundInCanvas = !!(canvasEdge?.sourcePort && canvasEdge.targetPort);
             return <div className={styles.connection} key={edge.id}>
               <h4>{connectionName(edge.id)}</h4>
+              {boundInCanvas && <p>Bound in Blueprint</p>}
               <div className={styles.form}>
-              <label>Provided by {nodeName(edge.source)}<select value={edge.sourcePort} disabled={!provider?.provides.length} onChange={e => change({ sourcePort: e.target.value })}>
+              <label>Provided by {nodeName(edge.source)}<select value={edge.sourcePort} disabled={boundInCanvas || !provider?.provides.length} onChange={e => change({ sourcePort: e.target.value })}>
                 <option value="unmapped">Provided port</option>
+                {boundInCanvas && !provider?.provides.some(port => port.id === edge.sourcePort) && <option value={edge.sourcePort}>{edge.sourcePort}</option>}
                 {portOptions(provider?.provides)}</select></label>
-              <label>Required by {nodeName(edge.target)}<select value={edge.targetPort} disabled={!consumer?.requires.length} onChange={e => change({ targetPort: e.target.value })}>
+              <label>Required by {nodeName(edge.target)}<select value={edge.targetPort} disabled={boundInCanvas || !consumer?.requires.length} onChange={e => change({ targetPort: e.target.value })}>
                 <option value="unmapped">Required port</option>
+                {boundInCanvas && !consumer?.requires.some(port => port.id === edge.targetPort) && <option value={edge.targetPort}>{edge.targetPort}</option>}
                 {portOptions(consumer?.requires)}</select></label>
               </div>
-              <details>
+              {!boundInCanvas && <details>
                 <summary>Driver</summary>
                 <label>Driver<select value={edge.driverId ?? ''} onChange={e => change({ driverId: e.target.value || undefined })}>
                 <option value="">Automatic</option>
                 {doc.drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
-              </details>
+              </details>}
             </div>;
           })}
           </section>}

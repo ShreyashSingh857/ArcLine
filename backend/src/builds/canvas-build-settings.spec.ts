@@ -28,6 +28,18 @@ describe('saved canvas build settings', () => {
     expect(() => canvasBuildSettings({ ...graph, nodes: [] }, canvas(), selections, 0)).toThrow('Save the current Blueprint');
   });
 
+  it('rejects replacing persisted ports or pins on a canvas with explicit bindings', () => {
+    const edge = { id: 'link', source: 'db', target: 'api', sourcePort: 'sql', targetPort: 'pool' };
+    const linked = { ...graph, nodes: [...graph.nodes, { ...graph.nodes[0], id: 'api' }], edges: [edge] };
+    const saved = { nodes: [{ id: 'db', moduleVersionId: 'v1' }, { id: 'api', moduleVersionId: 'api1' }], edges: [edge] };
+    const pins = { ...selections, api: { moduleId: 'rest', versionId: 'api1' } };
+    expect(canvasBuildSettings(linked, saved, pins, 0).useProjectSchema).toBe(true);
+    expect(() => canvasBuildSettings({ ...linked, edges: [{ ...edge, targetPort: 'other' }] }, saved, pins, 0))
+      .toThrow('Save the current Blueprint');
+    expect(() => canvasBuildSettings(linked, saved, { ...pins, api: { ...pins.api, versionId: 'api2' } }, 0))
+      .toThrow('version saved');
+  });
+
   it('requires a binding that supports the selected connection mode and preserves example builds', () => {
     const port = { id: 'postgres', contractId: 'sql.postgres', version: '1.0.0', binding: 'postgres-pool', features: {} };
     const module = { nodeId: 'db', files: [],

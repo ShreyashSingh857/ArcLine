@@ -77,3 +77,7 @@ export function validatePortCompatibility(provider: PortDefinition, consumer: Po
   }
   return result;
 }
+
+export function sharePortInterface(provider: PortDefinition, consumer: PortDefinition): boolean {
+  return provider.contractId === consumer.contractId && provider.version === consumer.version && provider.binding === consumer.binding;
+}

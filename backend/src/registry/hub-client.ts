@@ -37,6 +37,23 @@ export class HubClient {
     return Buffer.concat(chunks);
   }
 
+  async visibleManifests(authorization: string): Promise<Map<string, HubManifest>> {
+    if (!/^Bearer [^ ]+$/.test(authorization)) throw new BadRequestException('Invalid ModuleHub authorization');
+    const response = await this.get('/modules', authorization, 4 * 1024 * 1024);
+    let payload: HubDetail[];
+    try { payload = JSON.parse(response.toString('utf8')); }
+    catch { throw new ServiceUnavailableException('Invalid ModuleHub catalog'); }
+    if (!Array.isArray(payload)) throw new ServiceUnavailableException('Invalid ModuleHub catalog');
+    const manifests = new Map<string, HubManifest>();
+    for (const item of payload) {
+      const manifest = item?.manifest;
+      if (typeof item?.versionId === 'string' && manifest?.schemaVersion === 1 && manifest.runtime === 'node' &&
+          item.version === manifest.version && Array.isArray(manifest.provides) && Array.isArray(manifest.requires) &&
+          typeof item.digest === 'string' && /^[a-f0-9]{64}$/.test(item.digest)) manifests.set(item.versionId, manifest);
+    }
+    return manifests;
+  }
+
   async resolve(selection: HubSelection, expected: AbstractModule, nodeId: string, authorization: string): Promise<ConcreteModuleInput> {
     if (!/^[a-zA-Z0-9_-]{1,100}$/.test(selection.moduleId) || !/^[a-zA-Z0-9_-]{1,100}$/.test(selection.versionId) ||
         !/^Bearer [^ ]+$/.test(authorization)) throw new BadRequestException('Invalid Hub selection');

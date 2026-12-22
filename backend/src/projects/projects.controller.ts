@@ -2,13 +2,14 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Req, UseGuards 
 import { AccessGuard } from '../auth/access.guard';
 import { CreateProjectDto, SaveBlueprintDto, UpdateProjectDto } from './project.dto';
 import { ProjectsService } from './projects.service';
+import { BlueprintCompatibilityService } from './blueprint-compatibility.service';
 
-type AuthRequest = { user: { id: string; email: string } };
+type AuthRequest = { user: { id: string; email: string }; headers: { authorization?: string } };
 
 @Controller('projects')
 @UseGuards(AccessGuard)
 export class ProjectsController {
-  constructor(private readonly projects: ProjectsService) {}
+  constructor(private readonly projects: ProjectsService, private readonly compatibility: BlueprintCompatibilityService) {}
   @Get() list(@Req() req: AuthRequest) { return this.projects.list(req.user.id); }
   @Post() create(@Req() req: AuthRequest, @Body() dto: CreateProjectDto) { return this.projects.create(req.user.id, dto); }
   @Get(':id') get(@Req() req: AuthRequest, @Param('id') id: string) { return this.projects.get(req.user.id, id); }
@@ -21,6 +22,9 @@ export class ProjectsController {
     return this.projects.saveDataModel(req.user.id, id, body);
   }
   @Get(':id/blueprint') blueprint(@Req() req: AuthRequest, @Param('id') id: string) { return this.projects.blueprint(req.user.id, id); }
+  @Get(':id/blueprint/compatibility') check(@Req() req: AuthRequest, @Param('id') id: string) {
+    return this.compatibility.check(req.user.id, id, req.headers.authorization ?? '');
+  }
   @Put(':id/blueprint') save(@Req() req: AuthRequest, @Param('id') id: string, @Body() dto: SaveBlueprintDto) {
     return this.projects.saveBlueprint(req.user.id, id, dto);
   }

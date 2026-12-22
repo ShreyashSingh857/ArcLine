@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ReactFlow, Background, BackgroundVariant, Controls, MiniMap, Handle, Position, NodeToolbar, MarkerType,
-  applyNodeChanges, applyEdgeChanges, addEdge, type Node, type Edge, type Connection, type NodeChange,
+  applyNodeChanges, applyEdgeChanges, type Node, type Edge, type Connection, type NodeChange,
   type EdgeChange, type ReactFlowInstance, type NodeProps } from '@xyflow/react';
-import { request, ApiError, type Blueprint } from '../lib/api';
+import { request, ApiError, type Blueprint, type BlueprintEdge, type BlueprintCompatibility } from '../lib/api';
 import { findOpenPosition, validateBlueprint } from '../lib/blueprint';
 import { categories, filterCatalog, latestCatalog, moduleCategory, moduleOrigin, moduleOrigins,
   type CatalogModule, type ModuleOrigin } from '../lib/catalog';
 import { fitsNodeRole, labelNodes, nodeRole, nodeRoles, nodeSettings, roleVersionId, type NodeRole } from '../lib/node-roles';
+import { suggestPortBinding } from '../lib/module-compatibility';
 import { WorkspaceIcon } from './WorkspaceIcon';
 import { ModuleConfiguration } from './ModuleConfiguration';
 import { ModuleDetails, PortList } from './ModuleDetails';
@@ -20,6 +21,11 @@ import styles from './BlueprintEditor.module.css';
 type ModuleData = { label: string; moduleVersionId: string; config: Record<string, unknown>;
   category: string; implementation?: string; inspect?: () => void; duplicate?: () => void; remove?: () => void };
 type FlowNode = Node<ModuleData>;
+type FlowEdge = Edge & Pick<BlueprintEdge, 'sourcePort' | 'targetPort'>;
+const compatibilityLabels = { compatible: 'Compatible', 'needs-adapter': 'Needs an adapter',
+  incompatible: 'Incompatible', unbound: 'Ports needed' } as const;
+const statusColors = { compatible: '#83d9af', 'needs-adapter': '#f1c572', incompatible: '#ff909c', unbound: '#b1a2ff' } as const;
+const edgeBindingKey = (source: string, target: string) => JSON.stringify([source, target]);
 
 function ModuleNode({ data, selected }: NodeProps<FlowNode>) {
   return <>
@@ -49,7 +55,7 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
   dataModelRefreshKey, compact = false, onDirtyChange, onSaved, onValidate }: EditorProps) {
   const [name, setName] = useState('Main blueprint');
   const [nodes, setNodes] = useState<FlowNode[]>([]);
-  const [edges, setEdges] = useState<Edge[]>([]);
+  const [edges, setEdges] = useState<FlowEdge[]>([]);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -69,6 +75,9 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
   const [menu, setMenu] = useState<{ x: number; y: number; node?: string } | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [fallbackFullscreen, setFallbackFullscreen] = useState(false);
+  const [compatibility, setCompatibility] = useState<BlueprintCompatibility>();
+  const [compatibilityError, setCompatibilityError] = useState('');
+  const [checkAttempt, setCheckAttempt] = useState(0);
   const editor = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -114,6 +123,20 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
   }, [projectId, token, onSaved]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
+    setCompatibility(undefined);
+    setCompatibilityError('');
+    if (!revision || loading || dirty) return;
+    let active = true;
+    request<BlueprintCompatibility>('/projects/' + projectId + '/blueprint/compatibility', { token })
+      .then(result => {
+        if (!active) return;
+        if (result.revision === revision) setCompatibility(result);
+        else setCompatibilityError('Blueprint changed elsewhere. Reload it to check the current revision.');
+      })
+      .catch(e => { if (active) setCompatibilityError((e as Error).message); });
+    return () => { active = false; };
+  }, [projectId, token, revision, loading, dirty, checkAttempt]);
+  useEffect(() => {
     if (compact) { setInspectorOpen(false); setLibraryOpen(false); }
   }, [compact]);
   useEffect(() => {
@@ -146,6 +169,33 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
   };
   const provider = describeNode(selectedEdge?.source);
   const consumer = describeNode(selectedEdge?.target);
+  const edgeResults = new Map(!dirty && compatibility?.revision === revision
+    ? compatibility.edges.map(result => [result.edgeId, result]) : []);
+  const selectedResult = edgeId ? edgeResults.get(edgeId) : undefined;
+  const availablePorts = (targetId: string, skipEdge?: string) => {
+    const used = new Set(edges.filter(edge => edge.target === targetId && edge.id !== skipEdge).map(edge => edge.targetPort));
+    return (describeNode(targetId).module?.manifest?.requires ?? []).filter(port => !used.has(port.id));
+  };
+  const availableProvided = provider.module?.manifest?.provides ?? [];
+  const availableRequired = selectedEdge ? availablePorts(selectedEdge.target, selectedEdge.id) : [];
+  const bindings = availableProvided.flatMap(offer => availableRequired.map(need => ({
+    key: edgeBindingKey(offer.id, need.id), offer, need,
+  })));
+  const chosenBinding = selectedEdge?.sourcePort && selectedEdge.targetPort
+    ? edgeBindingKey(selectedEdge.sourcePort, selectedEdge.targetPort) : '';
+  const proposal = !chosenBinding && suggestPortBinding(availableProvided, availableRequired);
+  function inspectEdge(id: string) {
+    setEdgeId(id); setSelected(null); setInspectorOpen(true);
+  }
+  function updateBinding(id: string, binding?: Pick<BlueprintEdge, 'sourcePort' | 'targetPort'>) {
+    const edge = edges.find(item => item.id === id);
+    if (!binding && edge && edges.some(item => item.id !== id && item.source === edge.source && item.target === edge.target && !item.sourcePort)) {
+      setMessage('Bind or remove the other unfinished connection between these nodes first.'); return;
+    }
+    setEdges(current => current.map(edge => edge.id === id
+      ? { ...edge, sourcePort: binding?.sourcePort, targetPort: binding?.targetPort } : edge));
+    setDirty(true);
+  }
   function inspect(id: string) {
     const n = nodes.find(item => item.id === id);
     if (!n) return;
@@ -185,14 +235,23 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
   }
   function selectImplementation(versionId: string | null) {
     if (!selectedNode || !selectedRole) return;
-    updateNode(selectedNode.id, data => ({ ...data, moduleVersionId: versionId ?? roleVersionId(selectedRole) }));
+    const next = versionId ?? roleVersionId(selectedRole);
+    if (next === selectedNode.data.moduleVersionId) return;
+    updateNode(selectedNode.id, data => ({ ...data, moduleVersionId: next }));
+    setMessage('Implementation changed. Save Blueprint to recheck its port bindings.');
   }
   function connect(connection: Connection) {
-    if (!connection.source || !connection.target || connection.source === connection.target ||
-      edges.some(e => e.source === connection.source && e.target === connection.target)) {
-      setMessage('Choose two different modules without an existing connection.'); return;
+    if (!connection.source || !connection.target || connection.source === connection.target) {
+      setMessage('Choose two different modules.'); return;
     }
-    setEdges(current => addEdge({ ...connection, id: crypto.randomUUID() }, current)); setDirty(true); setMessage('');
+    const { source, target } = connection;
+    const proposed = suggestPortBinding(describeNode(source).module?.manifest?.provides ?? [], availablePorts(target));
+    if (!proposed && edges.some(edge => edge.source === source && edge.target === target && !edge.sourcePort)) {
+      setMessage('Choose ports for the existing connection first.'); return;
+    }
+    const id = crypto.randomUUID();
+    setEdges(current => [...current, { id, source, target, ...proposed }]);
+    setDirty(true); setMessage(''); inspectEdge(id);
   }
   function applyConfig(text: string) {
     try {
@@ -211,7 +270,9 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
   async function save() {
     const doc: Blueprint = { name: name.trim(), revision, nodes: nodes.map(n => ({ id: n.id, position: n.position,
       moduleVersionId: n.data.moduleVersionId, config: n.data.config })),
-      edges: edges.map(e => ({ id: e.id, source: e.source, target: e.target })) };
+      edges: edges.map(({ id, source, target, sourcePort, targetPort }) => ({
+        id, source, target, ...(sourcePort && targetPort ? { sourcePort, targetPort } : {}),
+      })) };
     const errors = validateBlueprint(doc.nodes, doc.edges);
     if (errors.length) { setMessage(errors.join(' ')); return; }
     setSaving(true); setMessage('');
@@ -240,7 +301,7 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
   }
   const content = <section ref={editor} className={styles.editor + (fallbackFullscreen ? ' ' + styles.maximized : '')} aria-label="Blueprint editor">
     {message && <div className={styles.message} role="status">{message}<button className="secondary" onClick={() => setMessage('')} aria-label="Dismiss message">×</button></div>}
-    <div className={styles.body}>
+    <div className={styles.body} inert={saving}>
       <aside className={styles.library + (libraryOpen ? ' ' + styles.open : '')}>
         <div className={styles.panelHeading}><strong>Add a node</strong><button className={styles.close} onClick={() => setLibraryOpen(false)} aria-label="Close library">×</button></div>
         <div className={styles.libraryTabs} aria-label="Node library">
@@ -313,6 +374,8 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
                 if (fullscreen || fallbackFullscreen) await toggleFullscreen();
                 onValidate();
               }}>Check connections</button>
+            <button className="secondary" disabled={dirty || !revision || saving || loading}
+              onClick={() => setCheckAttempt(attempt => attempt + 1)}>Validate Blueprint</button>
           </div>
           <div className={styles.toolGroup}>
             <button className={'secondary ' + styles.toggle} onClick={() => setInspectorOpen(!inspectorOpen)}><WorkspaceIcon name="settings" /> Inspector</button>
@@ -321,14 +384,19 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
               onClick={() => void toggleFullscreen()}><WorkspaceIcon name={fullscreen || fallbackFullscreen ? 'minimize' : 'maximize'} size={17} /></button>
           </div>
         </div>
-        {loading ? <p className={styles.empty}>Loading blueprint…</p> : <ReactFlow<FlowNode, Edge> nodes={displayNodes} edges={edges} nodeTypes={nodeTypes}
+        {loading ? <p className={styles.empty}>Loading blueprint…</p> : <ReactFlow<FlowNode, Edge> nodes={displayNodes} edges={edges.map(edge => {
+          const status = edgeResults.get(edge.id)?.status;
+          const colour = status ? statusColors[status] : '#b1a2ff';
+          return { ...edge, ...(status ? { label: compatibilityLabels[status] } : {}), style: { stroke: colour, strokeWidth: 2 },
+            markerEnd: { type: MarkerType.ArrowClosed, color: colour } };
+        })} nodeTypes={nodeTypes}
           onInit={instance => { flow.current = instance; }} onNodesChange={(changes: NodeChange<FlowNode>[]) => {
             setNodes(current => applyNodeChanges(changes, current));
             if (changes.some(c => c.type === 'position' && !c.dragging)) setDirty(true);
           }} onEdgesChange={(changes: EdgeChange[]) => {
             setEdges(current => applyEdgeChanges(changes, current));
           }} onConnect={connect} onNodeClick={(_, n) => inspect(n.id)}
-          onEdgeClick={(_, e) => { setEdgeId(e.id); setSelected(null); setInspectorOpen(true); }}
+          onEdgeClick={(_, e) => inspectEdge(e.id)}
           onPaneClick={() => { setSelected(null); setEdgeId(null); setMenu(null); }}
           onNodeContextMenu={(e, n) => { e.preventDefault(); setSelected(n.id); setMenu({ x: e.clientX, y: e.clientY, node: n.id }); }}
           onPaneContextMenu={e => { e.preventDefault(); insertion.current = { x: e.clientX, y: e.clientY }; setMenu({ x: e.clientX, y: e.clientY }); }}
@@ -354,6 +422,21 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
       </div>
       <aside className={styles.inspector + (inspectorOpen ? ' ' + styles.open : '')}>
         <div className={styles.panelHeading}><strong>Inspector</strong><button className={styles.close} onClick={() => setInspectorOpen(false)} aria-label="Close inspector">×</button></div>
+        {edges.length > 0 && <details className={styles.connectionList}>
+          <summary>Connections ({edges.length})</summary>
+          {edges.map(edge => <button key={edge.id} type="button" className="secondary" onClick={() => inspectEdge(edge.id)}>
+            {labels.get(edge.source)} → {labels.get(edge.target)}
+            {edge.sourcePort ? <small>{edge.sourcePort} → {edge.targetPort}</small> : <small>Choose ports</small>}
+          </button>)}
+        </details>}
+        {compatibilityError && !dirty && <p className={styles.connectionNotice} role="alert">{compatibilityError}</p>}
+        {!!compatibility?.missing.length && !dirty && <details className={styles.connectionList}>
+          <summary>Unconnected required ports ({compatibility.missing.length})</summary>
+          {compatibility.missing.map(item => <button type="button" className="secondary"
+            key={JSON.stringify([item.nodeId, item.portId])} onClick={() => inspect(item.nodeId)}>
+            {labels.get(item.nodeId)} · {item.portId}
+          </button>)}
+        </details>}
         {selectedNode ? <div className={styles.inspectorContent} key={selectedNode.id}>
           <h2>{labels.get(selectedNode.id)}</h2>
           <label>Node name<input maxLength={80} placeholder={selectedRole ? nodeRoles[selectedRole].label : selectedModule?.name ?? 'Module'}
@@ -393,10 +476,27 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
             <button className="secondary" onClick={() => remove(selectedNode.id)}>Remove</button></div>
         </div> : selectedEdge ? <div className={styles.inspectorContent}><h2>Connection</h2>
           <p><strong>{provider.name} → {consumer.name}</strong></p>
+          <p role="status" aria-label="Connection compatibility">
+            {dirty ? 'Save Blueprint to check this connection.' : selectedResult
+              ? <><strong>{compatibilityLabels[selectedResult.status]}.</strong> {selectedResult.reason}</>
+              : compatibilityError ? 'Compatibility check unavailable.' : 'Checking the saved connection…'}
+          </p>
+          <label>Port binding<select value={chosenBinding} onChange={event => {
+            const binding = bindings.find(item => item.key === event.target.value);
+            updateBinding(selectedEdge.id, binding && { sourcePort: binding.offer.id, targetPort: binding.need.id });
+          }}>
+            <option value="">Choose provided and required ports</option>
+            {chosenBinding && !bindings.some(binding => binding.key === chosenBinding) &&
+              <option value={chosenBinding} disabled>{selectedEdge.sourcePort} → {selectedEdge.targetPort} (unavailable)</option>}
+            {bindings.map(binding => <option key={binding.key} value={binding.key}>{binding.offer.id} → {binding.need.id}</option>)}
+          </select></label>
+          {proposal && <button type="button" className="secondary" onClick={() => updateBinding(selectedEdge.id, proposal)}>
+            Use suggested binding ({proposal.sourcePort} → {proposal.targetPort})
+          </button>}
           <p>The arrow shows who provides a capability and who requires it. A runtime request may travel back toward the provider.</p>
           {provider.module?.manifest && <PortList label={provider.name + ' provides'} ports={provider.module.manifest.provides} />}
           {consumer.module?.manifest && <PortList label={consumer.name + ' requires'} ports={consumer.module.manifest.requires} />}
-          <p>Save the Blueprint, then select Check connections to review port bindings and validation in Composition Lab.</p>
+          <p>Save Blueprint to keep the port binding. Composition Lab can import the selected profiles and build the application.</p>
           <button className="secondary" onClick={() => { setEdges(current => current.filter(e => e.id !== edgeId)); setEdgeId(null); setDirty(true); }}>Remove connection</button>
         </div> : <div className={styles.inspectorContent}><p>Select a module or connection to inspect it.</p>
           <p>Drag from the provider’s right handle to the consumer’s left handle. Right-click the canvas for actions.</p></div>}

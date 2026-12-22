@@ -2,7 +2,7 @@ import type { Blueprint } from './api.ts';
 import type { AbstractModule, LabBlueprint, LabDocument, Port } from './composition.ts';
 import { moduleOrigin, type CatalogModule } from './catalog.ts';
 import { nodeRole, roleVersionId } from './node-roles.ts';
-import { matchesPort } from './module-compatibility.ts';
+import { suggestPortBinding } from './module-compatibility.ts';
 
 export const canvasId = 'arcline.saved-canvas';
 const defaults = new Map([
@@ -46,22 +46,17 @@ export function projectCanvas(canvas: Blueprint, doc: LabDocument, catalog: read
     mapped.set(id, moduleId);
     return { id, position, moduleId };
   });
-  const edges = canvas.edges.map(({ id, source, target }) => {
+  const edges = canvas.edges.map(({ id, source, target, sourcePort: savedSource, targetPort: savedTarget }) => {
+    if (savedSource && savedTarget) return { id, source, target, sourcePort: savedSource, targetPort: savedTarget };
     const old = previousNodes.get(source) === mapped.get(source) && previousNodes.get(target) === mapped.get(target)
       ? previous?.edges.find(e => e.id === id && e.source === source && e.target === target)
       : undefined;
     const providers = modules.get(mapped.get(source)!)?.provides ?? [];
     const consumers = modules.get(mapped.get(target)!)?.requires ?? [];
-    const pairs = providers.flatMap(p => consumers
-      .filter(c => p.contractId === c.contractId && p.version === c.version && p.binding === c.binding)
-      .map(c => ({ ids: [p.id, c.id], direct: matchesPort(p, c) })));
-    const direct = pairs.filter(pair => pair.direct);
-    // One contract-aligned shape mismatch can still be reviewed for an adapter.
-    const [sourcePort, targetPort] = (direct.length === 1 ? direct[0].ids : pairs.length === 1 ? pairs[0].ids : undefined)
-      ?? ['unmapped', 'unmapped'];
+    const suggested = suggestPortBinding(providers, consumers);
     return { id, source, target,
-      sourcePort: providers.find(p => p.id === old?.sourcePort)?.id ?? sourcePort,
-      targetPort: consumers.find(c => c.id === old?.targetPort)?.id ?? targetPort,
+      sourcePort: providers.find(p => p.id === old?.sourcePort)?.id ?? suggested?.sourcePort ?? 'unmapped',
+      targetPort: consumers.find(c => c.id === old?.targetPort)?.id ?? suggested?.targetPort ?? 'unmapped',
       ...(old?.driverId ? { driverId: old.driverId } : {}) };
   });
   return { id: canvasId, name: canvas.name ?? 'Main blueprint', nodes, edges };

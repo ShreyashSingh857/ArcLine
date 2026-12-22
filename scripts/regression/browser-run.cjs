@@ -9,6 +9,7 @@ const fixtures = path.join(repo, '.local-modules/regression');
 const suite = require(path.join(fixtures, 'suite.json'));
 const args = process.argv.slice(2);
 const only = args[0];
+const compatibilityOnly = args.includes('--compatibility-only');
 const fromIndex = only === '--from' ? suite.cases.findIndex(test => test.id === args[1]) : -1;
 if (only === '--from') assert(fromIndex >= 0, 'Unknown starting case');
 const origin = 'http://localhost:3000';
@@ -154,6 +155,22 @@ async function runCase(browser, test) {
     await connect(page, 'Publisher', 'View');
     assert.equal(await page.locator('.react-flow__edge:visible').count(), 2, 'Expected two saved canvas connections');
     await btn(page, 'Save').click();
+    await page.getByText('Connections (2)', { exact: true }).click();
+    const verifyBindings = async () => {
+      for (const edge of test.edges) {
+        const source = ({ store: 'Store', publisher: 'Publisher' })[edge.source];
+        const target = ({ publisher: 'Publisher', view: 'View' })[edge.target];
+        await page.getByRole('button', { name: new RegExp('^' + source + ' → ' + target) }).click();
+        assert.equal(await selectLabel(page, 'Port binding').inputValue(), JSON.stringify([edge.sourcePort, edge.targetPort]));
+        const status = page.getByRole('status', { name: 'Connection compatibility' });
+        await status.getByText(edge.adapter ? 'Needs an adapter.' : 'Compatible.', { exact: true }).waitFor();
+      }
+    };
+    await verifyBindings();
+    await page.reload();
+    await openProject(page, name);
+    await page.getByText('Connections (2)', { exact: true }).click();
+    await verifyBindings();
     await btn(page, 'Check connections').click();
     mark('import profiles and verify bindings');
     await page.getByText('Build setup', { exact: true }).click();
@@ -165,8 +182,8 @@ async function runCase(browser, test) {
       const source = ({ store: 'Store', publisher: 'Publisher' })[edge.source];
       const target = ({ publisher: 'Publisher', view: 'View' })[edge.target];
       const p = selectLabel(page, 'Provided by ' + source), q = selectLabel(page, 'Required by ' + target);
-      await p.selectOption(edge.sourcePort);
-      await q.selectOption(edge.targetPort);
+      assert(await p.isDisabled(), 'Expected the provided port from Blueprint to be read-only');
+      assert(await q.isDisabled(), 'Expected the required port from Blueprint to be read-only');
       assert.equal(await p.inputValue(), edge.sourcePort, 'Wrong source port for edge ' + i);
       assert.equal(await q.inputValue(), edge.targetPort, 'Wrong target port for edge ' + i);
     }
@@ -176,6 +193,7 @@ async function runCase(browser, test) {
     await page.getByText('Composition saved.', { exact: true }).waitFor();
     await btn(page, 'Check compatibility').click();
     await page.getByText(hasAi ? 'Some connections need attention' : 'Connections passed the compatibility check', { exact: true }).waitFor();
+    if (compatibilityOnly) return { id: test.id, project: name, status: 'passed', mode: 'compatibility-only' };
     if (hasAi) {
       await page.getByText('AI adapter settings', { exact: true }).click();
       await exact(page, 'checkbox', 'Publisher → View').check();

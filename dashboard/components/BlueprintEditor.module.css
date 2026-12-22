@@ -102,3 +102,8 @@
 .toolGroup input { width: clamp(100px, 15cqw, 190px); font-size: .8rem; padding: 5px 7px; }
 .canvasBar, .toolGroup { flex-wrap: wrap; }
 @container (max-width: 620px) { .toolGroup .status { display: none; } }
+.connectionList { padding: 9px 14px; border-bottom: 1px solid #323c50; font-size: .82rem; }
+.connectionList summary { cursor: pointer; color: #dce4f2; }
+.connectionList button { display: block; width: 100%; margin-top: 6px; text-align: left; overflow-wrap: anywhere; font-size: .78rem; }
+.connectionList small { display: block; margin-top: 3px; color: #aab8ce; }
+.connectionNotice { margin: 8px 14px; color: #ffb2b9; font-size: .8rem; }

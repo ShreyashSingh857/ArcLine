@@ -34,6 +34,14 @@ test('unknown catalog entries require explicit mapping', () => {
   assert.equal(projectCanvas(custom, { ...doc, blueprints: [graph] }).nodes[0].moduleId, 'database');
 });
 
+test('uses the saved port pair over legacy composition mappings', () => {
+  const previous = projectCanvas(canvas, doc);
+  previous.edges[0].driverId = 'old-driver';
+  const edge = { ...canvas.edges[0], sourcePort: 'chosen', targetPort: 'input' };
+  const projected = projectCanvas({ ...canvas, edges: [edge] }, { ...doc, blueprints: [previous] });
+  assert.deepEqual(projected.edges[0], edge);
+});
+
 test('uses ModuleHub demo version IDs and preserves selected drivers', () => {
   const demo = { ...canvas, nodes: canvas.nodes.map((n, i) => ({
     ...n, moduleVersionId: i ? 'demo-rest-api-v1' : 'demo-postgresql-v1',

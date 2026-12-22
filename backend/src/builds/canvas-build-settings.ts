@@ -18,19 +18,18 @@ export function canvasBuildSettings(graph: CompositionBlueprint, saved: unknown,
   const postgres = new Map<string, PostgresSettings>();
   if (graph.id !== canvasId) return { postgres, useProjectSchema: true };
   const canvas = readBlueprint(saved);
-  const nodes = new Map(canvas.nodes.map(raw => {
-    const data = record(raw);
-    return [data.id, { versionId: data.moduleVersionId, config: record(data.config) }];
-  }));
+  const nodes = new Map(canvas.nodes.map(node => [node.id, { versionId: node.moduleVersionId, config: record(node.config) }]));
   const categoryNodes = [...nodes].filter(([, node]) => typeof record(node.config.arclineNode).role === 'string' ||
     typeof node.versionId === 'string' && node.versionId.startsWith(rolePrefix));
-  if (!categoryNodes.length) return { postgres, useProjectSchema: true };
-
-  const edges = new Map(canvas.edges.map(raw => { const edge = record(raw); return [edge.id, edge]; }));
+  const edges = new Map(canvas.edges.map(edge => [edge.id, edge]));
+  const hasBindings = canvas.edges.some(edge => edge.sourcePort !== undefined && edge.targetPort !== undefined);
+  if (!categoryNodes.length && !hasBindings) return { postgres, useProjectSchema: true };
   if (nodes.size !== graph.nodes.length || graph.nodes.some(node => !nodes.has(node.id)) ||
     edges.size !== graph.edges.length || graph.edges.some(edge => {
       const savedEdge = edges.get(edge.id);
-      return savedEdge?.source !== edge.source || savedEdge.target !== edge.target;
+      return savedEdge?.source !== edge.source || savedEdge.target !== edge.target ||
+        (savedEdge.sourcePort !== undefined && savedEdge.sourcePort !== edge.sourcePort) ||
+        (savedEdge.targetPort !== undefined && savedEdge.targetPort !== edge.targetPort);
     })) {
     throw new BadRequestException('Save the current Blueprint and its connection checks before building.');
   }
@@ -43,8 +42,7 @@ export function canvasBuildSettings(graph: CompositionBlueprint, saved: unknown,
     if (typeof savedNode.versionId === 'string' && savedNode.versionId.startsWith(rolePrefix)) {
       throw new BadRequestException('Choose a ModuleHub implementation for each Blueprint node.');
     }
-    if (typeof role !== 'string') continue;
-    if (selections[node.id]?.versionId !== savedNode.versionId) {
+    if ((hasBindings || typeof role === 'string') && selections[node.id]?.versionId !== savedNode.versionId) {
       throw new BadRequestException('Use the ModuleHub version saved on each Blueprint node.');
     }
     if (role !== 'postgresql' && role !== 'postgresql-connector') continue;

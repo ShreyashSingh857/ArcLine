@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { AdapterRequest } from '../ai/adapter-agent';
 import type { AbstractModule, CompositionDocument } from '../composition/types';
 import { validateComposition } from '../composition/validate';
+import { sharePortInterface } from '../composition/contracts';
 import type { AssemblyInput, ConcreteModuleInput } from '../build-worker/module-assembly';
 
 export type AdapterTask = { edgeIndex: number; request: AdapterRequest };
@@ -34,8 +35,8 @@ export function planModules(doc: CompositionDocument, blueprintId: string,
     const source = instances.get(edge.source), target = instances.get(edge.target);
     const offer = source?.provides.find(p => p.id === edge.sourcePort);
     const need = target?.requires.find(p => p.id === edge.targetPort);
-    if (!offer || !need || offer.contractId !== need.contractId || offer.version !== need.version ||
-        offer.binding !== need.binding || edge.driverId) throw new Error('Adapter requires the same contract, version and binding');
+    if (!offer || !need || !sharePortInterface(offer, need) || edge.driverId)
+      throw new Error('Adapter requires the same contract, version and binding');
     const contract = doc.contracts.find(c => c.id === offer.contractId);
     if (!contract || contract.requiresDriver) throw new Error('Driver contracts cannot use AI shape adapters');
     const entry = (id: string) => {

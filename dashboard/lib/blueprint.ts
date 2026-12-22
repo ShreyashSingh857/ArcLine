@@ -3,10 +3,17 @@ import type { Blueprint, BlueprintEdge, BlueprintNode } from './api.ts';
 export function validateBlueprint(nodes: BlueprintNode[], edges: BlueprintEdge[]): string[] {
   const ids = new Set(nodes.map(node => node.id));
   const errors: string[] = [];
+  const occupied = new Set<string>();
+  const pending = new Set<string>();
   if (ids.size !== nodes.length) errors.push('Node identifiers must be unique.');
   for (const edge of edges) {
     if (!ids.has(edge.source) || !ids.has(edge.target)) errors.push('A connection refers to a missing module.');
     if (edge.source === edge.target) errors.push('A module cannot connect to itself.');
+    if (!!edge.sourcePort !== !!edge.targetPort) errors.push('Choose both a provided port and a required port.');
+    const key = edge.targetPort ? JSON.stringify([edge.target, edge.targetPort]) : JSON.stringify([edge.source, edge.target]);
+    const used = edge.targetPort ? occupied : pending;
+    if (used.has(key)) errors.push(edge.targetPort ? 'A required port accepts only one connection.' : 'Choose ports for the existing connection first.');
+    used.add(key);
   }
   return errors;
 }

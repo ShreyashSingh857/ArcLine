@@ -3,8 +3,13 @@ export type Profile = User & { displayName: string | null; bio: string; avatarUp
 export type Session = { accessToken: string; user: User };
 export type Project = { id: string; name: string; description: string; updatedAt: string; revision: number };
 export type BlueprintNode = { id: string; moduleVersionId: string; position: { x: number; y: number }; config: Record<string, unknown> };
-export type BlueprintEdge = { id: string; source: string; target: string };
+export type BlueprintEdge = { id: string; source: string; target: string; sourcePort?: string; targetPort?: string };
 export type Blueprint = { name?: string; schemaVersion?: 1; revision: number; nodes: BlueprintNode[]; edges: BlueprintEdge[] };
+export type BlueprintCompatibility = {
+  revision: number;
+  edges: { edgeId: string; status: 'unbound' | 'compatible' | 'needs-adapter' | 'incompatible'; reason: string }[];
+  missing: { nodeId: string; portId: string }[];
+};
 
 export class ApiError extends Error {
   status: number;

@@ -24,6 +24,18 @@ describe('blueprint integrity', () => {
       { id: 'e1', source: 'a', target: 'b' }, { id: 'e2', source: 'a', target: 'b' },
     ])).toThrow(BadRequestException);
   });
+  it('keeps exact bindings and allows two distinct ports on the same node pair', () => {
+    const edges = [
+      { id: 'e1', source: 'a', target: 'b', sourcePort: 'offer', targetPort: 'list' },
+      { id: 'e2', source: 'a', target: 'b', sourcePort: 'offer', targetPort: 'details' },
+    ];
+    expect(readBlueprint(writeBlueprint([node('a'), node('b')], edges)).edges).toEqual(edges);
+  });
+  it('rejects partial bindings and competing connections to a required port', () => {
+    const e = { id: 'e1', source: 'a', target: 'b', sourcePort: 'offer', targetPort: 'list' };
+    expect(() => validateGraph([node('a'), node('b')], [{ ...e, targetPort: undefined }])).toThrow('Choose both');
+    expect(() => validateGraph([node('a'), node('b'), node('c')], [e, { ...e, id: 'e2', source: 'c' }])).toThrow('one connection');
+  });
 });
 
 it('preserves canvas names and still reads unnamed graphs', () => {
