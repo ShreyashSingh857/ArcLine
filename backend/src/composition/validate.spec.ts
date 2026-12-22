@@ -14,6 +14,25 @@ describe('metadata composition preview', () => {
     expect(validateComposition(doc, 'identity-demo').valid).toBe(true);
   });
 
+  it('supports a pool upload on a fresh project without changing the wire demo', () => {
+    const doc = exampleComposition();
+    const port = { id: 'db', contractId: 'sql.postgres', version: '1.0.0', binding: 'postgres-pool',
+      features: { dialect: 'postgresql' } };
+    const version = '1.0.0', runtime = 'node';
+    doc.modules.push(
+      { id: 'fixture-db', name: 'Pool fixture', type: 'database.relational', version, runtime, provides: [port], requires: [] },
+      { id: 'fixture-api', name: 'API fixture', type: 'service.http', version, runtime, provides: [], requires: [port] },
+    );
+    doc.blueprints.push({ id: 'fixture', name: 'Fresh fixture', nodes: [
+      { id: 'pool', moduleId: 'fixture-db', position: { x: 0, y: 0 } },
+      { id: 'service', moduleId: 'fixture-api', position: { x: 100, y: 0 } },
+    ], edges: [{ id: 'pool-to-service', source: 'pool', sourcePort: 'db', target: 'service', targetPort: 'db' }] });
+    expect(validateComposition(doc, 'fixture').plan?.connections).toEqual([{ edgeId: 'pool-to-service', status: 'direct' }]);
+    expect(validateComposition(doc, 'storefront').plan?.connections).toContainEqual({
+      edgeId: 'db-api', status: 'driver', driverId: 'node-prisma-postgres',
+    });
+  });
+
   it('reports missing drivers and missing required connections', () => {
     const doc = exampleComposition();
     doc.drivers = [];

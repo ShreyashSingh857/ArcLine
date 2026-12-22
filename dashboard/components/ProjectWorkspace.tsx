@@ -8,10 +8,11 @@ import { postgresConfig, postgresSchema } from '../lib/postgres-node-settings';
 import { BlueprintEditor } from './BlueprintEditor';
 import { DataDesigner } from './DataDesigner';
 import { CompositionLab } from './CompositionLab';
+import { BuildHistory } from './BuildHistory';
 import { WorkspaceIcon } from './WorkspaceIcon';
 import styles from './ProjectWorkspace.module.css';
 
-type View = 'blueprint' | 'data' | 'lab';
+type View = 'blueprint' | 'data' | 'lab' | 'builds';
 export function ProjectWorkspace({ project, token, viewerId, onBack }: { project: Project; token: string; viewerId: string; onBack: () => void }) {
   const [canvas, setCanvas] = useState<Blueprint>();
   const [focusCanvas, setFocusCanvas] = useState(0);
@@ -70,15 +71,15 @@ export function ProjectWorkspace({ project, token, viewerId, onBack }: { project
       <span className={styles.divider} />
       <div className={styles.project}><strong>{project.name}</strong></div>
       <div className={styles.tabs} role="tablist" aria-label="Workspace views">
-        {(['blueprint', 'data', 'lab'] as const).map(tab => <button key={tab} role="tab"
-          aria-selected={split ? tab !== 'lab' : view === tab} className={(split ? tab !== 'lab' : view === tab) ? styles.active : ''}
-          draggable={tab !== 'lab'} onDragStart={e => { e.dataTransfer.setData('text/plain', tab); e.dataTransfer.effectAllowed = 'move'; }}
+        {(['blueprint', 'data', 'lab', 'builds'] as const).map(tab => <button key={tab} role="tab"
+          aria-selected={split ? tab === 'blueprint' || tab === 'data' : view === tab} className={(split ? tab === 'blueprint' || tab === 'data' : view === tab) ? styles.active : ''}
+          draggable={tab === 'blueprint' || tab === 'data'} onDragStart={e => { e.dataTransfer.setData('text/plain', tab); e.dataTransfer.effectAllowed = 'move'; }}
           onClick={() => select(tab)}>
-          <WorkspaceIcon name={tab === 'blueprint' ? 'layers' : tab === 'lab' ? 'grid' : 'database'} /> {tab === 'blueprint' ? 'Blueprint' : tab === 'lab' ? 'Composition Lab' : 'Data designer'}
+          <WorkspaceIcon name={tab === 'blueprint' ? 'layers' : tab === 'data' ? 'database' : 'grid'} /> {tab === 'blueprint' ? 'Blueprint' : tab === 'lab' ? 'Composition Lab' : tab === 'builds' ? 'Builds' : 'Data designer'}
         </button>)}
       </div>
       <div className={styles.actions}>
-        <button className={styles.outline} disabled={view === 'lab' && !split} onClick={() => setSplit(!split)} aria-pressed={split}>
+        <button className={styles.outline} disabled={(view === 'lab' || view === 'builds') && !split} onClick={() => setSplit(!split)} aria-pressed={split}>
           <WorkspaceIcon name="split" /> {split ? 'Single view' : 'Split view'}
         </button>
       </div>
@@ -87,7 +88,8 @@ export function ProjectWorkspace({ project, token, viewerId, onBack }: { project
       canvasDirty={blueprintDirty} projectId={project.id} token={token} onDirtyChange={setLabDirty}
       canvasNodeNames={names} canvasNodeVersions={versions} canvasBuildBlockers={buildBlockers}
       catalog={catalog} onOpenBlueprint={() => select('blueprint')} /></div>
-    <div hidden={view === 'lab' && !split} ref={area} className={styles.area} onDragOver={e => {
+    {view === 'builds' && <div className={styles.area}><BuildHistory projectId={project.id} token={token} /></div>}
+    <div hidden={(view === 'lab' || view === 'builds') && !split} ref={area} className={styles.area} onDragOver={e => {
       if (e.dataTransfer.types.includes('text/plain')) { e.preventDefault(); setDragOver(true); }
     }} onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node)) setDragOver(false); }}
       onDrop={e => {

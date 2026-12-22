@@ -66,9 +66,14 @@ async function askForFiles(config: AiConfig, input: unknown, fetcher: typeof fet
     messages.push({ role: 'user', content: 'Return only a complete valid JSON object with the files array. Keep the adapter concise.' });
     continue;
   }
-  const files = checkAdapterFiles(parsed?.files);
-  if (files.length !== 1) throw new Error('Expected one adapter file');
-  return files;
+  try {
+    const files = checkAdapterFiles(parsed?.files);
+    if (files.length !== 1) throw new Error('Expected one adapter file');
+    return files;
+  } catch (error) {
+    if (attempt === 1) throw error;
+    messages.push({ role: 'user', content: 'Return exactly one file with path "src/adapters/adapter.mjs" and concise JavaScript source in content.' });
+  }
   }
   throw new Error('AI response must be JSON');
 }

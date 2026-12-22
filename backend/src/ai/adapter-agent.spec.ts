@@ -31,6 +31,17 @@ describe('AI adapters', () => {
     expect(await repairWithRetries([file], build, repair)).toEqual({ files: [file], attempts: 2 });
     expect(repair).toHaveBeenCalledWith([file], 'type error', 1);
   });
+  it('requests a corrected path without accepting the invalid file', async () => {
+    const response = (files: unknown) => ({ ok: true, json: async () => ({ choices: [
+      { message: { content: JSON.stringify({ files }) } },
+    ] }) });
+    const invalid = response([{ ...file, path: 'adapter.mjs' }]);
+    const fetcher = jest.fn().mockResolvedValueOnce(invalid).mockResolvedValueOnce(response([file]));
+    const request = { sourcePort: {}, targetPort: {}, sourceContract: {}, targetContract: {}, runtime: 'node' };
+    await expect(generateAdapter(config, request, fetcher)).resolves.toEqual([file]);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    await expect(generateAdapter(config, request, jest.fn().mockResolvedValue(invalid))).rejects.toThrow('Invalid adapter file');
+  });
   it('stops after five builds and four repairs', async () => {
     const build = jest.fn().mockResolvedValue({ ok: false, error: 'failure' });
     const repair = jest.fn().mockResolvedValue([file]);
