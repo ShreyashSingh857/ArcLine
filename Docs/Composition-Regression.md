@@ -53,3 +53,11 @@ Final receipt `.local-modules/regression/runs/68c347e6/results.json` records **1
 All eight direct applications passed in one build attempt. Research Archive passed in one build attempt using Gemma 4 E4B. Volunteer Roster passed in two build attempts using the same local model. The full case time included export and application startup. It ranged from about 7 to 14 seconds for direct cases and was about 28 and 67 seconds for the AI cases on this machine.
 
 The final platform checks passed 96 backend and 33 dashboard tests, both application builds, and the local Compose rebuild. Browser control could not start on this host. Manual GUI verification remains open.
+
+## Automated browser verification
+
+Playwright drove Chrome through all ten scenarios using the local demo account and the already-published private modules. Each successful case created a fresh project through the dashboard, selected real versions, drew both canvas edges, verified bindings in Composition Lab, and queued the build using its button. PostgreSQL cases also created and pinned the schema in Data Designer. Research Archive and Volunteer Roster enabled the adapter checkbox and built with the local Gemma server.
+
+Each case then reloaded ArcLine, reopened the project, downloaded its export from Builds, started the exported Compose application, and verified its page, expected records, and category filtering. All ten passed across three runs. One existing Clinic upload had a custom catalog title and the graph edge and AI checkbox shared an accessible label. The browser harness was updated to select the existing title and distinguish the checkbox by role. Application code was unchanged.
+
+The local test is `.local-modules/regression/browser-run.cjs`. It uses the installed Chrome browser and an existing `playwright-core` installation. The `ARCLINE_PLAYWRIGHT_CORE` environment variable can point at a different install. Evidence is summarized in `.local-modules/regression/browser-runs/verified-results.json`.
