@@ -60,4 +60,24 @@ Playwright drove Chrome through all ten scenarios using the local demo account a
 
 Each case then reloaded ArcLine, reopened the project, downloaded its export from Builds, started the exported Compose application, and verified its page, expected records, and category filtering. All ten passed across three runs. One existing Clinic upload had a custom catalog title and the graph edge and AI checkbox shared an accessible label. The browser harness was updated to select the existing title and distinguish the checkbox by role. Application code was unchanged.
 
-The local test is `.local-modules/regression/browser-run.cjs`. It uses the installed Chrome browser and an existing `playwright-core` installation. The `ARCLINE_PLAYWRIGHT_CORE` environment variable can point at a different install. Evidence is summarized in `.local-modules/regression/browser-runs/verified-results.json`.
+The test runners are tracked under [scripts/regression](../scripts/regression). The concrete packages and `suite.json` stay in `.local-modules/regression/`. Evidence is summarized in `.local-modules/regression/browser-runs/verified-results.json`.
+
+## Running the tests locally
+
+Start the ArcLine Compose stack and the local ArcEngine worker before an end-to-end run. Use Node.js 24. The fixture check also needs a compiled backend.
+
+```powershell
+node scripts/regression/verify-fixtures.mjs
+node scripts/regression/run.mjs --case inventory --history
+```
+
+For the browser test, install `playwright-core` in your local tooling directory and set `ARCLINE_PLAYWRIGHT_CORE` to the package path if it is outside Node’s normal module lookup. Provide an installed Chrome executable through `ARCLINE_CHROME_EXECUTABLE`, or install the Chromium build expected by your Playwright package. Use a local test account that already owns the fixture uploads.
+
+```powershell
+$env:ARCLINE_UI_TEST_EMAIL = Read-Host 'Local fixture account email'
+$env:ARCLINE_UI_TEST_PASSWORD = Read-Host 'Local fixture account password' -MaskInput
+node scripts/regression/browser-run.cjs inventory
+Remove-Item Env:ARCLINE_UI_TEST_PASSWORD
+```
+
+Omit the case argument for the full matrix. Use `--direct` to run without the local Gemma server or `--ai` to exercise only the two adapter cases. The API runner creates its own disposable account. The browser runner creates clearly named test projects under the configured account. Keep test credentials, concrete packages, exports and receipts local.
