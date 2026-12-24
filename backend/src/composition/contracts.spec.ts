@@ -2,11 +2,11 @@ import { validateContractDefinitions, validatePortCompatibility } from './contra
 import { CompositionDocument, ContractDefinition, PortDefinition } from './types';
 
 const contract: ContractDefinition = { id: 'sql.postgres', name: 'PostgreSQL', version: '1.0.0',
-  bindings: ['postgres-wire'], features: { tls: 'boolean', isolation: 'strings', dialect: 'string' }, requiresDriver: true };
+  bindings: ['postgres-wire'], features: { tls: 'boolean', isolation: 'strings', dialect: 'string' } };
 const provider: PortDefinition = { id: 'db', contractId: contract.id, version: '1.0.0', binding: 'postgres-wire',
   features: { tls: true, isolation: ['read-committed', 'serializable'], dialect: 'postgresql' } };
 const consumer: PortDefinition = { ...provider, id: 'connection', features: { tls: true, isolation: ['read-committed'] } };
-const doc: CompositionDocument = { schemaVersion: 1, revision: 0, contracts: [contract], drivers: [],
+const doc: CompositionDocument = { schemaVersion: 1, revision: 0, contracts: [contract],
   modules: [{ id: 'database', name: 'Database', type: 'database', version: '1.0.0', runtime: 'external',
     provides: [provider], requires: [] }], blueprints: [] };
 

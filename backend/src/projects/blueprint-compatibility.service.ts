@@ -19,9 +19,9 @@ export function checkBlueprintPortPair(edge: BlueprintGraphEdge, provided: PortD
   const need = required.find(port => port.id === edge.targetPort);
   if (!offer || !need) return result('incompatible', 'A selected port does not exist in the pinned versions. Choose the ports again.');
   const registered = contracts.find(contract => contract.id === offer.contractId);
-  // An imported contract takes precedence. Otherwise compare the published provider declaration.
+  // Compare the published provider declaration when no contract is supplied.
   const contract = registered ?? { id: offer.contractId, version: offer.version, name: offer.contractId,
-    bindings: [offer.binding], requiresDriver: false, features: Object.fromEntries(Object.entries(offer.features)
+    bindings: [offer.binding], features: Object.fromEntries(Object.entries(offer.features)
       .map(([key, value]) => [key, (Array.isArray(value) ? 'strings' : typeof value) as FeatureType])) };
   const diagnostics = validatePortCompatibility(offer, need, [contract], edge.id);
   const mismatch = diagnostics.find(issue => ['CONTRACT_MISMATCH', 'VERSION_MISMATCH', 'BINDING_MISMATCH'].includes(issue.code));
@@ -29,7 +29,6 @@ export function checkBlueprintPortPair(edge: BlueprintGraphEdge, provided: PortD
   if (registered && Object.keys(registered.features).some(key => !Object.hasOwn(offer.features, key))) {
     return result('incompatible', 'The provider is missing a feature declared by the project contract.');
   }
-  if (contract.requiresDriver) return result('incompatible', 'This project contract requires a driver. The current ModuleHub build supports direct ports and shape adapters.');
   if (!diagnostics.length) return result('compatible', 'Contract, version, binding, and required features match.');
   const reason = diagnostics.map(issue => issue.message).join(' ');
   if (sharePortInterface(offer, need) && diagnostics.every(issue => issue.code === 'FEATURE_MISMATCH')) {

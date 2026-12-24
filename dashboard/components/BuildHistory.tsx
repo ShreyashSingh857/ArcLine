@@ -59,7 +59,7 @@ export function BuildHistory({ projectId, token }: { projectId: string; token: s
     </header>
     {error && <p role="alert">{error}</p>}
     {!builds && !error && <p role="status">Loading builds…</p>}
-    {builds?.length === 0 && <p>Start a build from Composition Lab or Data Designer to see it here.</p>}
+    {builds?.length === 0 && <p>Start a build from Blueprint or Data Designer to see it here.</p>}
     {!!builds?.length && <ul>
       {builds.map(build => <li key={build.id}>
         <div><strong>{statusLabel[build.status] ?? build.status}</strong>

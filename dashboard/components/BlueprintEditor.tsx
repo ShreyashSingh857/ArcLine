@@ -9,12 +9,11 @@ import { request, ApiError, type Blueprint, type BlueprintEdge, type BlueprintCo
 import { findOpenPosition, validateBlueprint } from '../lib/blueprint';
 import { categories, filterCatalog, latestCatalog, moduleCategory, moduleOrigin,
   type CatalogModule, type ModuleOrigin } from '../lib/catalog';
-import { fitsNodeRole, labelNodes, nodeRole, nodeRoles, nodeSettings, roleVersionId, type NodeRole } from '../lib/node-roles';
+import { labelNodes, nodeSettings } from '../lib/blueprint-labels';
 import { suggestPortBinding } from '../lib/module-compatibility';
 import { WorkspaceIcon } from './WorkspaceIcon';
 import { ModuleConfiguration } from './ModuleConfiguration';
 import { ModuleDetails, PortList } from './ModuleDetails';
-import { DashboardNodeSettings } from './DashboardNodeSettings';
 import { PostgresNodeSettings } from './PostgresNodeSettings';
 import { LocalBuild } from './LocalBuild';
 import { CompositePublisher } from './CompositePublisher';
@@ -164,8 +163,6 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
   const selectedModule = catalog.find(m => m.versionId === selectedNode?.data.moduleVersionId);
   const postgresProvider = selectedModule?.manifest?.provides.some(port => port.contractId === 'sql.postgres');
   const postgresConnector = !!postgresProvider && !!selectedModule?.manifest?.requires.some(port => port.contractId === 'sql.postgres');
-  const selectedRole = selectedNode && nodeRole(selectedNode.data);
-  const implementations = selectedRole ? catalog.filter(item => fitsNodeRole(item, selectedRole)) : [];
   const labels = labelNodes(nodes.map(n => ({ id: n.id, position: n.position, moduleVersionId: n.data.moduleVersionId, config: n.data.config })), catalog);
   const selectedEdge = edges.find(edge => edge.id === edgeId);
   const describeNode = (id: string | undefined) => {
@@ -232,19 +229,9 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
     insertion.current = null; setSelected(id); setEdgeId(null); setDirty(true);
     setMenu(null); setLibraryOpen(false); setInspectorOpen(true); setMessage('');
   }
-  function addRole(role: NodeRole) {
-    addNode(roleVersionId(role), { arclineNode: { role } });
-  }
   function updateNode(id: string, update: (data: ModuleData) => ModuleData) {
     setNodes(current => current.map(n => n.id === id ? { ...n, data: update(n.data) } : n));
     setDirty(true);
-  }
-  function selectImplementation(versionId: string | null) {
-    if (!selectedNode || !selectedRole) return;
-    const next = versionId ?? roleVersionId(selectedRole);
-    if (next === selectedNode.data.moduleVersionId) return;
-    updateNode(selectedNode.id, data => ({ ...data, moduleVersionId: next }));
-    setMessage('Implementation changed. Save Blueprint to recheck its port bindings.');
   }
   function connect(connection: Connection) {
     if (!connection.source || !connection.target || connection.source === connection.target) {
@@ -293,11 +280,9 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
   }
   const displayNodes: FlowNode[] = nodes.map(n => {
     const entry = catalog.find(m => m.versionId === n.data.moduleVersionId);
-    const role = nodeRole(n.data);
     return { ...n, type: 'module', selected: n.id === selected, data: { ...n.data,
       label: labels.get(n.id) ?? 'Unavailable module',
-      category: role ? nodeRoles[role].category : entry ? moduleCategory(entry) : n.data.category,
-      implementation: role && (entry ? entry.name + ' · v' + entry.version : 'Choose implementation'),
+      category: entry ? moduleCategory(entry) : n.data.category,
       inspect: () => inspect(n.id), duplicate: () => duplicate(n.id), remove: () => remove(n.id) } };
   });
   function openLibrary(e?: React.MouseEvent) {
@@ -324,9 +309,7 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
           <select aria-label="Module source" value={origin} onChange={e => { setOrigin(e.target.value as ModuleOrigin | ''); setPage(0); }}>
             <option value="">All sources</option>
             <option value="upload">ModuleHub uploads</option>
-            <option value="example">Design examples</option>
             {catalog.some(item => moduleOrigin(item) === 'legacy') && <option value="legacy">Legacy listings</option>}
-            {catalog.some(item => moduleOrigin(item) === 'fixture') && <option value="fixture">Development fixtures</option>}
           </select>
             <label style={{ fontSize: 12, display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 6 }}><input type="checkbox" style={{ width: 'auto' }} checked={olderVersions}
               onChange={e => { setOlderVersions(e.target.checked); setPage(0); }} /> Show older versions</label>
@@ -345,16 +328,15 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
           <span>{currentPage + 1} / {pages}</span><button className="secondary" disabled={currentPage >= pages - 1} onClick={() => setPage(currentPage + 1)}>›</button></div>
       </aside>
       <div className={styles.canvas} ref={canvas} onDragOver={e => {
-        if (e.dataTransfer.types.includes('application/arcline-module') || e.dataTransfer.types.includes('application/arcline-role')) {
+        if (e.dataTransfer.types.includes('application/arcline-module')) {
           e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
         }
       }} onDrop={e => {
         const id = e.dataTransfer.getData('application/arcline-module');
         const item = catalog.find(m => m.versionId === id);
-        const role = e.dataTransfer.getData('application/arcline-role');
-        if (item || Object.hasOwn(nodeRoles, role)) {
+        if (item) {
           e.preventDefault(); e.stopPropagation(); insertion.current = { x: e.clientX, y: e.clientY };
-          if (item) addNode(item.versionId); else addRole(role as NodeRole);
+          addNode(item.versionId);
         }
       }}>
         <div className={styles.canvasBar}>
@@ -445,7 +427,7 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
         </details>}
         {selectedNode ? <div className={styles.inspectorContent} key={selectedNode.id}>
           <h2>{labels.get(selectedNode.id)}</h2>
-          <label>Node name<input maxLength={80} placeholder={selectedRole ? nodeRoles[selectedRole].label : selectedModule?.name ?? 'Module'}
+          <label>Node name<input maxLength={80} placeholder={selectedModule?.name ?? 'Module'}
             value={nodeSettings(selectedNode.data.config).name ?? ''}
             onChange={e => {
               const name = e.target.value;
@@ -453,36 +435,18 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
                 ...data.config, arclineNode: { ...nodeSettings(data.config), name },
               } }));
             }} /></label>
-          {selectedRole === 'dashboard' ? <DashboardNodeSettings token={token} catalog={catalog}
-            selectedVersionId={selectedNode.data.moduleVersionId === roleVersionId(selectedRole) ? null : selectedNode.data.moduleVersionId}
-            onSelectVersion={selectImplementation} onModuleUploaded={onModuleUploaded} /> : selectedRole && <>
-            <label>Implementation<select value={selectedModule?.versionId ?? ''} onChange={e => selectImplementation(e.target.value || null)}>
-              <option value="">Choose a ModuleHub version</option>
-              {implementations.map(item => <option key={item.versionId} value={item.versionId}>{item.name} · v{item.version}{item.ownerId === viewerId ? ' · You' : ''}</option>)}
-            </select></label>
-            {implementations.length === 0 && <p>{catalogError || 'Upload an implementation in ModuleHub to use this type in a build. You can arrange and connect it while you design.'}</p>}
-            {selectedRole === 'postgresql' || selectedRole === 'postgresql-connector' ? <PostgresNodeSettings
-              projectId={projectId} token={token} config={selectedNode.data.config}
-              onChange={config => updateNode(selectedNode.id, data => ({ ...data, config }))}
-              onOpenDataDesigner={async () => {
-                if (fullscreen || fallbackFullscreen) await toggleFullscreen();
-                onOpenDataDesigner();
-              }} connector={selectedRole === 'postgresql-connector'}
-              dataModelRefreshKey={dataModelRefreshKey} /> : null}
-          </>}
           {selectedModule ? <details><summary>Module version and ports</summary>
             {selectedModule.description && <p>{selectedModule.description}</p>}
             <ModuleDetails module={selectedModule} viewerId={viewerId} />
-          </details> : (!selectedRole || selectedNode.data.moduleVersionId !== roleVersionId(selectedRole)) &&
-            <p>The saved ModuleHub version is unavailable. {selectedRole && 'Choose a visible implementation.'}</p>}
-          {!selectedRole && postgresProvider && <PostgresNodeSettings
+          </details> : <p>The saved ModuleHub version is unavailable. Remove this node and add a published version.</p>}
+          {postgresProvider && <PostgresNodeSettings
             projectId={projectId} token={token} config={selectedNode.data.config}
             onChange={config => updateNode(selectedNode.id, data => ({ ...data, config }))}
             onOpenDataDesigner={async () => {
               if (fullscreen || fallbackFullscreen) await toggleFullscreen();
               onOpenDataDesigner();
             }} connector={postgresConnector} dataModelRefreshKey={dataModelRefreshKey} />}
-          {!postgresProvider && selectedRole !== 'postgresql' && selectedRole !== 'postgresql-connector' && selectedRole !== 'dashboard' &&
+          {!postgresProvider &&
             <details><summary>Module settings</summary><ModuleConfiguration key={selectedNode.id}
               initial={Object.fromEntries(Object.entries(selectedNode.data.config).filter(([key]) => key !== 'arclineNode'))} onApply={applyConfig} /></details>}
           <div className={styles.inspectorActions}><button className="secondary" onClick={() => duplicate(selectedNode.id)}>Duplicate</button>

@@ -12,7 +12,7 @@ type PostgresSettings = { mode?: 'pool' | 'direct'; database: boolean; config: R
 const boundedInt = (value: unknown, max: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= max;
 
-/** Use the current saved canvas for specific versions and schema choices. Lab example builds retain their existing inputs. */
+/** Resolve schema choices from the saved canvas and published module contracts. */
 export function canvasBuildSettings(graph: CompositionBlueprint, saved: unknown,
   selections: Record<string, HubSelection>, modelRevision: number,
   manifests = new Map<string, Pick<ConcreteModuleInput['manifest'], 'provides' | 'requires'>>()) {
@@ -20,13 +20,12 @@ export function canvasBuildSettings(graph: CompositionBlueprint, saved: unknown,
   if (graph.id !== canvasId) return { postgres, useProjectSchema: true };
   const canvas = readBlueprint(saved);
   const nodes = new Map(canvas.nodes.map(node => [node.id, { versionId: node.moduleVersionId, config: record(node.config) }]));
-  const categoryNodes = [...nodes].filter(([, node]) => typeof record(node.config.arclineNode).role === 'string' ||
-    typeof node.versionId === 'string' && node.versionId.startsWith(rolePrefix));
   const edges = new Map(canvas.edges.map(edge => [edge.id, edge]));
   const hasBindings = canvas.edges.some(edge => edge.sourcePort !== undefined && edge.targetPort !== undefined);
   const hasPostgres = [...manifests.values()].some(manifest =>
     manifest.provides.some(port => port.contractId === 'sql.postgres'));
-  if (!categoryNodes.length && !hasBindings && !hasPostgres) return { postgres, useProjectSchema: true };
+  if (!hasBindings && !hasPostgres && ![...nodes.values()].some(node => node.versionId.startsWith(rolePrefix)))
+    return { postgres, useProjectSchema: true };
   if (nodes.size !== graph.nodes.length || graph.nodes.some(node => !nodes.has(node.id)) ||
     edges.size !== graph.edges.length || graph.edges.some(edge => {
       const savedEdge = edges.get(edge.id);
@@ -44,12 +43,11 @@ export function canvasBuildSettings(graph: CompositionBlueprint, saved: unknown,
     const manifest = manifests.get(node.id);
     const offersPostgres = manifest?.provides.some(port => port.contractId === 'sql.postgres');
     const needsPostgres = manifest?.requires.some(port => port.contractId === 'sql.postgres');
-    const role = record(savedNode.config.arclineNode).role ??
-      (offersPostgres ? needsPostgres ? 'postgresql-connector' : 'postgresql' : undefined);
+    const role = offersPostgres ? needsPostgres ? 'postgresql-connector' : 'postgresql' : undefined;
     if (typeof savedNode.versionId === 'string' && savedNode.versionId.startsWith(rolePrefix)) {
       throw new BadRequestException('Choose a ModuleHub implementation for each Blueprint node.');
     }
-    if ((hasBindings || typeof role === 'string') && selections[node.id]?.versionId !== savedNode.versionId) {
+    if (selections[node.id]?.versionId !== savedNode.versionId) {
       throw new BadRequestException('Use the ModuleHub version saved on each Blueprint node.');
     }
     if (role !== 'postgresql' && role !== 'postgresql-connector') continue;

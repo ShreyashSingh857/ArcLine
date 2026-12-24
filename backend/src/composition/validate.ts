@@ -1,11 +1,10 @@
 import { createHash } from 'node:crypto';
 import { validateContractDefinitions, validatePortCompatibility } from './contracts';
-import { resolveDriver, validateDriverDefinitions } from './drivers';
-import { CompositionDiagnostic, CompositionDocument, CompositionValidation, DriverResolution } from './types';
+import { CompositionDiagnostic, CompositionDocument, CompositionValidation, ConnectionResolution } from './types';
 
 export function validateComposition(doc: CompositionDocument, blueprintId: string): CompositionValidation {
-  const diagnostics = [...validateContractDefinitions(doc), ...validateDriverDefinitions(doc)];
-  const connections: DriverResolution[] = [];
+  const diagnostics = validateContractDefinitions(doc);
+  const connections: ConnectionResolution[] = [];
   const add = (code: string, message: string, extra: Partial<CompositionDiagnostic> = {}) =>
     diagnostics.push({ code, message, severity: 'error', ...extra });
   const blueprintIds = new Set<string>();
@@ -52,12 +51,9 @@ export function validateComposition(doc: CompositionDocument, blueprintId: strin
     }
     const contract = doc.contracts.find(c => c.id === requirement.contractId);
     if (!contract) { reject('CONTRACT_UNKNOWN', 'The port contract does not exist.'); continue; }
-    const resolution = resolveDriver(edge, consumer, contract, doc.drivers);
-    connections.push(resolution); diagnostics.push(...resolution.diagnostics);
-    if (resolution.status !== 'rejected') {
-      adjacency.get(source.id)!.push(target.id);
-      incoming.set(target.id, incoming.get(target.id)! + 1);
-    }
+    connections.push({ edgeId: edge.id, status: 'direct', diagnostics: [] });
+    adjacency.get(source.id)!.push(target.id);
+    incoming.set(target.id, incoming.get(target.id)! + 1);
   }
   for (const node of nodes.values()) {
     for (const port of modules.get(node.moduleId)?.requires ?? []) {
@@ -65,7 +61,7 @@ export function validateComposition(doc: CompositionDocument, blueprintId: strin
         add('REQUIRED_PORT_MISSING', 'Connect required port ' + port.id + '.', { nodeId: node.id, portId: port.id });
     }
   }
-  // A build dependency must be available before its consumer in the preview.
+  // A build dependency must be available before its consumer.
   const order: string[] = [];
   const ready = [...incoming].filter(([, count]) => count === 0).map(([id]) => id);
   for (let i = 0; i < ready.length; i++) {
@@ -75,19 +71,18 @@ export function validateComposition(doc: CompositionDocument, blueprintId: strin
       if (count === 0) ready.push(next);
     }
   }
-  if (order.length !== nodes.size) add('DEPENDENCY_CYCLE', 'This preview does not support cyclic build dependencies.');
+  if (order.length !== nodes.size) add('DEPENDENCY_CYCLE', 'This build does not support cyclic dependencies.');
   const valid = !diagnostics.some(d => d.severity === 'error');
   if (!valid) return { valid, diagnostics, connections };
   const usedModules = new Set(blueprint.nodes.map(n => n.moduleId));
   const selectedModules = doc.modules.filter(m => usedModules.has(m.id));
   const usedContracts = new Set(selectedModules.flatMap(m => [...m.provides, ...m.requires].map(p => p.contractId)));
-  const usedDrivers = new Set(connections.flatMap(c => c.driverId ? [c.driverId] : []));
   const snapshot: CompositionDocument = { schemaVersion: 1, revision: doc.revision,
-    contracts: doc.contracts.filter(c => usedContracts.has(c.id)), drivers: doc.drivers.filter(d => usedDrivers.has(d.id)),
+    contracts: doc.contracts.filter(c => usedContracts.has(c.id)),
     modules: selectedModules, blueprints: [blueprint] };
   const resolved = connections.flatMap(c => c.status === 'rejected' ? [] :
-    [{ edgeId: c.edgeId, status: c.status, ...(c.driverId ? { driverId: c.driverId } : {}) }]);
+    [{ edgeId: c.edgeId, status: c.status }]);
   const digest = 'sha256:' + createHash('sha256').update(JSON.stringify({ snapshot, order, resolved })).digest('hex');
-  return { valid, diagnostics, connections, plan: { schemaVersion: 1, stage: 'metadata-preview',
+  return { valid, diagnostics, connections, plan: { schemaVersion: 1, stage: 'validated',
     blueprintId, digest, nodeOrder: order, connections: resolved, snapshot } };
 }

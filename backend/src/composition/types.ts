@@ -8,7 +8,6 @@ export interface ContractDefinition {
   version: string;
   bindings: string[];
   features: Record<string, FeatureType>;
-  requiresDriver: boolean;
 }
 
 export interface PortDefinition {
@@ -30,16 +29,6 @@ export interface AbstractModule {
   requires: PortDefinition[];
 }
 
-export interface DriverDefinition {
-  id: string;
-  name: string;
-  contractId: string;
-  version: string;
-  binding: string;
-  runtime: string;
-  dataAccess?: string;
-}
-
 export interface CompositionNode {
   id: string;
   moduleId: string;
@@ -52,7 +41,6 @@ export interface CompositionEdge {
   sourcePort: string;
   target: string;
   targetPort: string;
-  driverId?: string;
 }
 
 export interface CompositionBlueprint {
@@ -66,7 +54,6 @@ export interface CompositionDocument {
   schemaVersion: 1;
   revision: number;
   contracts: ContractDefinition[];
-  drivers: DriverDefinition[];
   modules: AbstractModule[];
   blueprints: CompositionBlueprint[];
 }
@@ -80,26 +67,25 @@ export interface CompositionDiagnostic {
   portId?: string;
 }
 
-export interface DriverResolution {
+export interface ConnectionResolution {
   edgeId: string;
-  status: 'direct' | 'driver' | 'rejected';
-  driverId?: string;
+  status: 'direct' | 'rejected';
   diagnostics: CompositionDiagnostic[];
 }
 
 export interface CompositionValidation {
   valid: boolean;
   diagnostics: CompositionDiagnostic[];
-  connections: DriverResolution[];
-  plan?: MetadataBuildPlan;
+  connections: ConnectionResolution[];
+  plan?: ValidationPlan;
 }
 
-export interface MetadataBuildPlan {
+export interface ValidationPlan {
   schemaVersion: 1;
-  stage: 'metadata-preview';
+  stage: 'validated';
   blueprintId: string;
   digest: string;
   nodeOrder: string[];
-  connections: { edgeId: string; status: 'direct' | 'driver'; driverId?: string }[];
+  connections: { edgeId: string; status: 'direct' }[];
   snapshot: CompositionDocument;
 }

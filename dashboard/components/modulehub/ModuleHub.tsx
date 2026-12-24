@@ -67,7 +67,7 @@ export function ModuleHub({ token, viewerId, onBack }: { token: string; viewerId
         {uploading ? 'Browse modules' : '+ Upload module'}
       </button></div>
     <div className={styles.hero}><div>
-      <h1>ModuleHub</h1><p>Browse uploaded modules for your Blueprint. Design examples are available for sketching.</p></div></div>
+      <h1>ModuleHub</h1><p>Browse published modules for your Blueprint.</p></div></div>
     {error && <p role="alert" className={styles.error}>{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {uploading ? <form className={styles.panel} onSubmit={upload}>
@@ -119,7 +119,7 @@ export function ModuleHub({ token, viewerId, onBack }: { token: string; viewerId
           URL.revokeObjectURL(url);
         } catch (e) { setError((e as Error).message); }
       }}>Download source</button>}
-      {selected.isDemo ? <p>Design examples contain metadata only.</p> :
+      {selected.isDemo ? <p>This retired listing contains metadata only.</p> :
         <SourceBrowser key={selected.id} module={selected} token={token} />}
       </>}
       {tab === 'discussion' && <>
@@ -143,7 +143,6 @@ export function ModuleHub({ token, viewerId, onBack }: { token: string; viewerId
         <label>Source<select value={origin} onChange={e => setOrigin(e.target.value as ModuleOrigin | '')}>
           <option value="">All sources</option>
           <option value="upload">ModuleHub uploads</option>
-          <option value="example">Design examples</option>
           <option value="legacy">Legacy listings</option>
         </select></label>
         <label>Visibility<select value={visibility} onChange={e => setVisibility(e.target.value)}>

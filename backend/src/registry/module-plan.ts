@@ -15,7 +15,7 @@ export function planModules(doc: CompositionDocument, blueprintId: string,
   const graph = doc.blueprints.find(b => b.id === blueprintId);
   if (!graph || !graph.nodes.length || graph.nodes.length > 32 || graph.edges.length > 64 ||
       modules.length !== graph.nodes.length || new Set(adapterEdges).size !== adapterEdges.length ||
-      adapterEdges.some(id => !graph.edges.some(e => e.id === id)) || graph.edges.some(e => e.driverId)) throw new Error('Invalid module graph or unsupported driver');
+      adapterEdges.some(id => !graph.edges.some(e => e.id === id))) throw new Error('Invalid module graph');
   const selected = new Map(modules.map(m => [m.nodeId, m]));
   if (selected.size !== modules.length || graph.nodes.some(n => !selected.has(n.id))) throw new Error('Invalid module selections');
   const virtual = structuredClone(doc);
@@ -35,10 +35,10 @@ export function planModules(doc: CompositionDocument, blueprintId: string,
     const source = instances.get(edge.source), target = instances.get(edge.target);
     const offer = source?.provides.find(p => p.id === edge.sourcePort);
     const need = target?.requires.find(p => p.id === edge.targetPort);
-    if (!offer || !need || !sharePortInterface(offer, need) || edge.driverId)
+    if (!offer || !need || !sharePortInterface(offer, need))
       throw new Error('Adapter requires the same contract, version and binding');
     const contract = doc.contracts.find(c => c.id === offer.contractId);
-    if (!contract || contract.requiresDriver) throw new Error('Driver contracts cannot use AI shape adapters');
+    if (!contract) throw new Error('Unknown adapter contract');
     const entry = (id: string) => {
       const m = selected.get(id);
       const entrypoint = m?.files.find(f => f.path === m.manifest.entrypoint)?.content ?? '';

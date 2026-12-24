@@ -30,11 +30,10 @@ test('keeps the newest version per publisher and manifest ID', () => {
   assert.deepEqual(latestCatalog([upload, newer, otherPublisher]), [newer, otherPublisher]);
 });
 
-test('distinguishes uploads, examples, local fixtures and older listings', () => {
+test('distinguishes published modules from older listings', () => {
   const example = { ...modules[0], isDemo: true };
-  const fixture = { ...modules[1], isFixture: true };
-  assert.deepEqual([upload, example, fixture, modules[2]].map(moduleOrigin), ['upload', 'example', 'fixture', 'legacy']);
-  assert.deepEqual(filterCatalog([upload, example, fixture], '', '', 'example'), [example]);
+  assert.deepEqual([upload, example, modules[2]].map(moduleOrigin), ['upload', 'legacy', 'legacy']);
+  assert.deepEqual(filterCatalog([upload, example], '', '', 'legacy'), [example]);
 });
 
 test('uses the declared module type and searches provided and required contracts', () => {

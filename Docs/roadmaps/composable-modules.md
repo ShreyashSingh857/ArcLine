@@ -39,6 +39,10 @@ The current Node runtime uses `createModule({ config, dependencies, http })`. Fu
 
 The approved cleanup permanently removed old local Hub uploads and their archives. Projects pinned to those versions cannot resolve them. Existing project records and completed build artifacts remain available. Recreate affected nodes using the new catalog. The retired hardcoded commerce build path no longer runs.
 
+The old Composition Lab database columns remain in the Prisma schema to preserve
+historical project data. The application no longer reads or writes them. Removing
+those columns requires a separately reviewed data-retention migration.
+
 ## Verification
 
 Run backend, ModuleHub and dashboard tests and builds. Verify a fresh Blueprint with reusable authorization and data access, composite expansion, failure diagnostics and a real local build. Record remaining limitations and any checks that could not run.

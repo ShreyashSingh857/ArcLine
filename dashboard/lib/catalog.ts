@@ -10,20 +10,16 @@ export type ModuleManifest = AbstractModule & {
 export type CatalogModule = {
   id: string; name: string; versionId: string; version: string; description?: string;
   ownerId?: string; visibility?: 'public' | 'private'; isDemo?: boolean;
-  isFixture?: boolean; manifest?: ModuleManifest | null;
+  manifest?: ModuleManifest | null;
 };
 export const moduleOrigins = {
   upload: 'ModuleHub upload',
-  example: 'Design example',
-  fixture: 'Development fixture',
   legacy: 'Legacy listing',
 } as const;
 export type ModuleOrigin = keyof typeof moduleOrigins;
 
 export function moduleOrigin(item: CatalogModule): ModuleOrigin {
-  if (item.isFixture) return 'fixture';
-  if (item.isDemo) return 'example';
-  return item.manifest ? 'upload' : 'legacy';
+  return item.manifest && !item.isDemo ? 'upload' : 'legacy';
 }
 
 export const categories = ['Database', 'Backend', 'Interface', 'Security', 'Integration', 'Infrastructure', 'Other'] as const;
@@ -72,13 +68,7 @@ export function filterCatalog<T extends CatalogModule>(items: T[], query: string
       .join(' ').toLowerCase().includes(term));
 }
 
-const developmentModules: CatalogModule[] = [
-  { id: 'demo-api', name: 'Development REST API', versionId: 'dev-rest-api-1', version: '1.0.0', isFixture: true },
-  { id: 'demo-db', name: 'Development PostgreSQL', versionId: 'dev-postgres-1', version: '1.0.0', isFixture: true },
-];
-
 export async function fetchCatalog(token: string): Promise<CatalogModule[]> {
-  if (process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_USE_CATALOG_FIXTURE === 'true') return developmentModules;
   const response = await fetch('/hub-api/modules', { headers: { Authorization: 'Bearer ' + token } });
   if (!response.ok) throw new Error('ModuleHub catalog unavailable.');
   const data: unknown = await response.json();

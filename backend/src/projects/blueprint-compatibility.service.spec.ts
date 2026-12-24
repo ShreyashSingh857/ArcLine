@@ -6,7 +6,7 @@ const offer: PortDefinition = { id: 'rows', contractId: 'catalog', version: '1.0
 const need: PortDefinition = { ...offer, id: 'input' };
 const edge = { id: 'edge', source: 'store', target: 'view', sourcePort: 'rows', targetPort: 'input' };
 const contract: ContractDefinition = { id: 'catalog', name: 'Catalog', version: '1.0.0', bindings: ['local'],
-  requiresDriver: false, features: { shape: 'string' } };
+  features: { shape: 'string' } };
 
 describe('saved Blueprint compatibility', () => {
   it('distinguishes direct matches, feature adapters, and interfaces that cannot use a shape adapter', () => {
@@ -17,8 +17,6 @@ describe('saved Blueprint compatibility', () => {
       .toMatchObject({ status: 'incompatible', reason: 'Port bindings differ.' });
     expect(checkBlueprintPortPair(edge, [offer], [{ ...need, version: '2.0.0' }], [contract]))
       .toMatchObject({ status: 'incompatible', reason: 'Contract versions differ.' });
-    expect(checkBlueprintPortPair(edge, [offer], [need], [{ ...contract, requiresDriver: true }]))
-      .toMatchObject({ status: 'incompatible', reason: expect.stringContaining('requires a driver') });
     expect(checkBlueprintPortPair({ ...edge, sourcePort: 'retired' }, [offer], [need], []))
       .toMatchObject({ status: 'incompatible', reason: expect.stringContaining('pinned versions') });
   });

@@ -123,7 +123,7 @@ export async function expandBlueprint(nodes: BlueprintGraphNode[], edges: Bluepr
     const existing = contracts.get(port.contractId);
     if (existing && existing.version !== port.version) throw new Error('Conflicting versions of contract ' + port.contractId + '.');
     const contract = existing ?? { id: port.contractId, name: port.contractId, version: port.version,
-      bindings: [], features: {}, requiresDriver: false };
+      bindings: [], features: {} };
     if (!contract.bindings.includes(port.binding)) contract.bindings.push(port.binding);
     for (const [key, value] of Object.entries(port.features)) {
       const type = featureType(value);
@@ -133,6 +133,6 @@ export async function expandBlueprint(nodes: BlueprintGraphNode[], edges: Bluepr
     contracts.set(contract.id, contract);
   }
   const document: CompositionDocument = { schemaVersion: 1, revision: 0, contracts: [...contracts.values()],
-    drivers: [], modules: profiles, blueprints: [{ id: 'arcline.saved-canvas', name: 'Blueprint', nodes: graphNodes, edges: connections }] };
+    modules: profiles, blueprints: [{ id: 'arcline.saved-canvas', name: 'Blueprint', nodes: graphNodes, edges: connections }] };
   return { document, modules };
 }
