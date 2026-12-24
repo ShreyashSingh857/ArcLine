@@ -20,6 +20,21 @@ const manifest = { schemaVersion: 1, id: 'catalog', name: 'Catalog', version: '1
   entrypoint: 'src/index.mjs', provides: [{ id: 'catalog', contractId: 'commerce.catalog', version: '1.0.0', binding: 'http', features: {} }], requires: [] };
 const bundle = (m: unknown = manifest) => zip([['arc-module.json', JSON.stringify(m)], ['src/index.mjs', 'export const run = () => {};']]);
 describe('concrete module ZIP', () => {
+  it('accepts a source-free composite with validated boundary ports', () => {
+    const { entrypoint: _entry, ...base } = manifest;
+    const composite = { ...base, kind: 'composite', composition: {
+      nodes: [{ id: 'child', moduleVersionId: 'version-1', config: { enabled: true } }],
+      edges: [], inputs: [], outputs: [{ portId: 'catalog', nodeId: 'child', sourcePort: 'catalog' }],
+    } };
+    expect(validateConcreteArchive(zip([['arc-module.json', JSON.stringify(composite)]]))).toEqual(composite);
+    expect(() => validateConcreteArchive(bundle({ ...composite, composition: {
+      ...composite.composition, outputs: [{ portId: 'missing', nodeId: 'child', sourcePort: 'catalog' }],
+    } }))).toThrow();
+    expect(() => validateConcreteArchive(bundle({ ...composite, composition: {
+      ...composite.composition, nodes: [{ id: 'a', moduleVersionId: 'v1' }, { id: 'b', moduleVersionId: 'v2' }],
+      edges: [{ source: 'a', sourcePort: 'x', target: 'b', targetPort: 'x' }, { source: 'b', sourcePort: 'x', target: 'a', targetPort: 'x' }],
+    } }))).toThrow();
+  });
   it('validates a compressed manifest and entrypoint', () => expect(validateConcreteArchive(bundle())).toEqual(manifest));
   it('rejects missing entrypoints and invalid ports', () => {
     expect(() => validateConcreteArchive(bundle({ ...manifest, entrypoint: 'src/missing.mjs' }))).toThrow();
