@@ -3,12 +3,19 @@ import { AccessGuard } from '../auth/access.guard';
 import { ConcreteBuildService } from './concrete-build.service';
 import { BuildsService } from './builds.service';
 import { ModuleBuildService } from './module-build.service';
+import { BlueprintBuildService } from './blueprint-build.service';
 import type { Request } from 'express';
 
 @Controller('projects')
 @UseGuards(AccessGuard)
 export class BuildsController {
-  constructor(private readonly builds: BuildsService, private readonly concrete: ConcreteBuildService, private readonly modules: ModuleBuildService) {}
+  constructor(private readonly builds: BuildsService, private readonly concrete: ConcreteBuildService,
+    private readonly modules: ModuleBuildService, private readonly blueprint: BlueprintBuildService) {}
+
+  @Post(':id/builds/blueprint')
+  blueprintBuild(@Req() req: Request & { user: { id: string } }, @Param('id') id: string, @Body() body: unknown) {
+    return this.blueprint.create(req.user.id, id, body, req.headers.authorization ?? '');
+  }
 
   @Post(':id/module-builds')
   moduleBuild(@Req() req: Request & { user: { id: string } }, @Param('id') id: string, @Body() body: unknown) {
