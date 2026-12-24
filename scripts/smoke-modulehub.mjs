@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { crc32 } from 'node:zlib';
 
 // Run against an isolated local deployment. This creates test accounts and modules.
-const base = process.env.ARCLINE_TEST_URL || 'http://localhost:3000';
+const base = process.env.ARCLINE_TEST_URL || 'http://localhost:14300';
 
 function sampleZip() {
   const name = Buffer.from('README.txt');

@@ -64,7 +64,7 @@ Run collector tests with
 
 ### Health checks
 
-The ArcLine backend on port 3001 and ModuleHub on port 3002 expose
+The ArcLine backend on host port 14301 and ModuleHub on host port 14302 expose
 `/api/health/live` and `/api/health/ready`. Liveness checks the process.
 Readiness checks PostgreSQL and, for ModuleHub, its storage bucket.
 Readiness returns 503 when a dependency fails or the probe times out.
@@ -79,7 +79,12 @@ docker compose -f infrastructure/compose.yaml --profile apps up -d --build
 docker compose -f infrastructure/compose.yaml --profile apps ps -a
 ```
 
-Open http://localhost:3000 and select ModuleHub after signing in.
+Open http://localhost:14300 and select ModuleHub after signing in.
+
+Published loopback ports are 14300 for the dashboard, 14301 for the ArcLine API,
+14302 for ModuleHub, 15432 for PostgreSQL by default, 19000 for MinIO S3,
+and 19001 for the MinIO console. Set POSTGRES_HOST_PORT in .env to change the
+PostgreSQL host port. Container-to-container connections use their internal ports.
 Compose applies ModuleHub migrations automatically. Apply main backend migrations
 with docker compose -f infrastructure/compose.yaml --profile apps run --rm backend npx prisma migrate deploy
 when required, before starting the application against an existing database.

@@ -22,10 +22,10 @@ $password = Get-ArcLineSetting 'ARCLINE_DB_PASSWORD'
 $port = Get-ArcLineSetting 'POSTGRES_HOST_PORT'
 $key = Get-ArcLineSetting 'ARCLINE_AI_ENCRYPTION_KEY'
 if (!$password -or !$key) { throw 'Configure ARCLINE_DB_PASSWORD and ARCLINE_AI_ENCRYPTION_KEY in infrastructure/.env.' }
-if (!$port) { $port = '5432' }
+if (!$port) { $port = '15432' }
 $env:DATABASE_URL = "postgresql://arcline_app:$([uri]::EscapeDataString($password))@localhost:${port}/arcline"
 $env:ARCLINE_AI_ENCRYPTION_KEY = $key
-$env:MODULEHUB_INTERNAL_URL = 'http://127.0.0.1:3002'
+$env:MODULEHUB_INTERNAL_URL = 'http://127.0.0.1:14302'
 $allowed = Get-ArcLineSetting 'ARCLINE_AI_ALLOWED_URLS'
 if ($allowed) { $env:ARCLINE_AI_ALLOWED_URLS = $allowed }
 $start = @{

@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { crc32 } from 'node:zlib';
 
 const root = fileURLToPath(new URL('../../.local-modules/regression', import.meta.url));
-const api = 'http://127.0.0.1:3001/api';
-const hub = 'http://127.0.0.1:3002/api';
+const api = process.env.ARCLINE_API_URL || 'http://127.0.0.1:14301/api';
+const hub = process.env.MODULEHUB_URL || 'http://127.0.0.1:14302/api';
 const modelUrl = 'http://127.0.0.1:8083/v1';
 const blueprintId = 'arcline.saved-canvas';
 const runId = randomUUID().slice(0, 8);
@@ -28,7 +28,7 @@ assert(cases.length, 'No matching cases');
 await mkdir(runDir, { recursive: true });
 
 async function request(base, path, { token, method = 'GET', json, form } = {}) {
-  const headers = { Origin: 'http://localhost:3000' };
+  const headers = { Origin: process.env.ARCLINE_ORIGIN || 'http://localhost:14300' };
   if (token) headers.Authorization = 'Bearer ' + token;
   if (json !== undefined) headers['Content-Type'] = 'application/json';
   const response = await fetch(base + path, { method, headers, signal: AbortSignal.timeout(40000),

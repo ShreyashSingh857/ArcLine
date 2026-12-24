@@ -8,7 +8,7 @@ export class IdentityGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<HubRequest>();
     const header = req.headers.authorization;
     if (!header || !/^Bearer [^ ]+$/.test(header)) throw new UnauthorizedException();
-    const base = process.env.ARCLINE_INTERNAL_URL || 'http://localhost:3001';
+    const base = process.env.ARCLINE_INTERNAL_URL || 'http://localhost:14301';
     let response: globalThis.Response;
     try {
       response = await fetch(base.replace(/\/$/, '') + '/api/auth/me', {

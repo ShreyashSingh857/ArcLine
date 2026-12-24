@@ -8,13 +8,13 @@ import { resolve, join, dirname, sep } from 'node:path';
 const root = resolve('.local-modules/ecommerce-v2');
 const receiptPath = join(root, 'pipeline-receipt.json');
 const accessPath = join(root, 'project-access.json');
-const api = process.env.ARCLINE_API_URL || 'http://127.0.0.1:3001/api';
-const hub = process.env.MODULEHUB_URL || 'http://127.0.0.1:3002/api';
+const api = process.env.ARCLINE_API_URL || 'http://127.0.0.1:14301/api';
+const hub = process.env.MODULEHUB_URL || 'http://127.0.0.1:14302/api';
 const names = ['database', 'catalog', 'payments', 'orders', 'storefront'];
 async function optional(file) { try { return JSON.parse(await readFile(file, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return undefined; throw e; } }
 async function save(file, value) { await writeFile(file, JSON.stringify(value, null, 2) + '\n', { mode: 0o600 }); }
 async function request(base, route, { token, method = 'GET', json, body, status } = {}) {
-  const headers = { Origin: 'http://localhost:3000' };
+  const headers = { Origin: process.env.ARCLINE_ORIGIN || 'http://localhost:14300' };
   if (token) headers.Authorization = 'Bearer ' + token;
   if (json !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(json); }
   let response;

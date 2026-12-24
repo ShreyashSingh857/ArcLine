@@ -22,7 +22,7 @@ Copy `infrastructure/.env.example` to `infrastructure/.env` and replace sample s
 Follow [infrastructure setup](infrastructure/README.md) for the local-only MinIO image
 and database migrations. Start the applications from the repository root with
 `docker compose -f infrastructure/compose.yaml --profile apps up -d --build`.
-Open http://localhost:3000. ModuleHub uses its own database and private storage bucket.
+Open http://localhost:14300. ModuleHub uses its own database and private storage bucket.
 
 ## Verification
 

@@ -12,7 +12,7 @@ const only = args[0];
 const compatibilityOnly = args.includes('--compatibility-only');
 const fromIndex = only === '--from' ? suite.cases.findIndex(test => test.id === args[1]) : -1;
 if (only === '--from') assert(fromIndex >= 0, 'Unknown starting case');
-const origin = 'http://localhost:3000';
+const origin = process.env.ARCLINE_ORIGIN || 'http://localhost:14300';
 const run = randomUUID().slice(0, 8);
 const output = path.join(fixtures, 'browser-runs', run);
 const modelEndpoint = 'http://127.0.0.1:8083/v1';

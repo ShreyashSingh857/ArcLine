@@ -40,4 +40,4 @@ docker compose -f infrastructure/compose.yaml --profile apps run --rm backend np
 docker compose -f infrastructure/compose.yaml --profile apps up -d
 ```
 
-Open http://localhost:3000 after the services become healthy.
+Open http://localhost:14300 after the services become healthy.

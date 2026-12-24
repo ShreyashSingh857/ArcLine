@@ -6,8 +6,8 @@ import { createRequire } from 'node:module';
 // Run after building the ArcLine backend and starting its API and build worker.
 const require = createRequire(import.meta.url);
 const { ecommerceComposition } = require('../backend/dist/composition/ecommerce-profile.js');
-const base = process.env.ARCLINE_API_URL || 'http://localhost:3001/api';
-const origin = process.env.ARCLINE_ORIGIN || 'http://localhost:3000';
+const base = process.env.ARCLINE_API_URL || 'http://localhost:14301/api';
+const origin = process.env.ARCLINE_ORIGIN || 'http://localhost:14300';
 const root = path.resolve('.local-modules/ecommerce');
 const credentials = process.env.ARCLINE_EMAIL && process.env.ARCLINE_PASSWORD
   ? { email: process.env.ARCLINE_EMAIL, password: process.env.ARCLINE_PASSWORD }

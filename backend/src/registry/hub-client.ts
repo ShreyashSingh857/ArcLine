@@ -13,7 +13,7 @@ type HubDetail = { id: string; versionId: string; version: string; digest: strin
 // Resolve with the requesting user's token before queuing. The worker never stores it.
 @Injectable()
 export class HubClient {
-  private readonly base = (process.env.MODULEHUB_INTERNAL_URL || 'http://127.0.0.1:3002').replace(/\/$/, '');
+  private readonly base = (process.env.MODULEHUB_INTERNAL_URL || 'http://127.0.0.1:14302').replace(/\/$/, '');
   private async get(route: string, authorization: string, limit: number): Promise<Buffer> {
     let response: Response;
     try { response = await fetch(this.base + '/api' + route, { headers: { Authorization: authorization },

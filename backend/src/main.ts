@@ -10,7 +10,7 @@ async function bootstrap() {
   app.use(requestLogging('arcline-backend'));
   app.setGlobalPrefix('api');
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
-  app.enableCors({ origin: process.env.DASHBOARD_ORIGIN || 'http://localhost:3000', credentials: true });
+  app.enableCors({ origin: process.env.DASHBOARD_ORIGIN || 'http://localhost:14300', credentials: true });
   app.enableShutdownHooks();
   await app.listen(Number(process.env.PORT || 3001));
 }

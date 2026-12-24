@@ -1,5 +1,7 @@
 # Concrete pipeline architecture and testing
 
+Service ports in the diagram are internal to Docker. The local host publishes the dashboard on 14300, ArcLine on 14301, ModuleHub on 14302, PostgreSQL on 15432, and MinIO on 19000 and 19001.
+
 ## What runs where
 
 ```mermaid
@@ -114,7 +116,7 @@ docker compose -p arcline-commerce-v2 --env-file .local-modules/ecommerce-v2/dep
 docker compose -p arcline-commerce-v2 --env-file .local-modules/ecommerce-v2/deployment.env -f "$build/compose.yaml" ps
 ```
 
-Open http://localhost:3000 for ArcLine and http://127.0.0.1:4001 for the store.
+Open http://localhost:14300 for ArcLine. The generated store uses its configured host port.
 The example account credentials are in
 `.local-modules/ecommerce-v2/project-access.json`. Sign in and open
 **Commerce pipeline**. Its Blueprint is **Commerce storefront**.
