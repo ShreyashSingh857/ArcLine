@@ -1,5 +1,7 @@
 # Modules and contracts in ArcLine
 
+Historical reference. The current module and contract workflow is described in [Composable modules](../roadmaps/composable-modules.md).
+
 ## Where each thing comes from
 
 | Concept | Source | What the app builder sees |

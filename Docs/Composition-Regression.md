@@ -1,5 +1,7 @@
 # Cross-domain composition regression
 
+Historical reference. The old fixtures and regression runner were retired with the previous module catalog. See [Composable modules](roadmaps/composable-modules.md).
+
 The milestone is a fresh ArcLine project that can select published modules, resolve its ports, build, export and serve an application. The regression expands that path across ten small applications to test whether modules can be reused outside the domain they originated in.
 
 | Task | Completion evidence |

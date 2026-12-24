@@ -1,6 +1,5 @@
 import 'dotenv/config';
 import { PrismaService } from '../prisma.service';
-import { isConcreteSnapshot, generateConcreteFiles } from './concrete-bundle';
 import { generateBuildFiles } from './build-files';
 import { generateModuleBuild, isModuleBuild } from './module-build';
 
@@ -38,8 +37,12 @@ async function main() {
         void db.build.updateMany({ where: { id: candidate.id, status: 'running' }, data: { updatedAt: new Date() } }).catch(() => undefined);
       }, 30000);
       try {
+        if (candidate.snapshot && typeof candidate.snapshot === 'object' &&
+            !Array.isArray(candidate.snapshot) && candidate.snapshot.kind === 'ecommerce-node-v1') {
+          throw new Error('Retired build format');
+        }
         const result = isModuleBuild(candidate.snapshot) ? await generateModuleBuild(candidate.snapshot) : {
-          files: isConcreteSnapshot(candidate.snapshot) ? await generateConcreteFiles(candidate.snapshot) : await generateBuildFiles(candidate.snapshot), attempts: 1,
+          files: await generateBuildFiles(candidate.snapshot), attempts: 1,
         };
         await db.build.updateMany({ where: { id: candidate.id, status: 'running' }, data: { status: 'completed',
           ...(isModuleBuild(candidate.snapshot) ? { snapshot: withoutCredentials(candidate.snapshot) } : {}),

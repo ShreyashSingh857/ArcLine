@@ -4,12 +4,20 @@ import { useEffect, useState } from 'react';
 import { request } from '../lib/api';
 import { isActiveBuild, type Build } from '../lib/local-build';
 
-export function LocalBuild({ projectId, token, disabled, concreteId, blueprint = false }: { projectId: string; token: string; disabled: boolean; concreteId?: string; blueprint?: boolean }) {
+export function LocalBuild({ projectId, token, disabled, blueprint = false, adapterCandidates = [] }: {
+  projectId: string; token: string; disabled: boolean; blueprint?: boolean;
+  adapterCandidates?: { id: string; label: string }[];
+}) {
   const [build, setBuild] = useState<Build | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
   const [pollAttempt, setPollAttempt] = useState(0);
   const [selectedPath, setSelectedPath] = useState('');
+  const [adapters, setAdapters] = useState<string[]>([]);
+  const [baseUrl, setBaseUrl] = useState('');
+  const [model, setModel] = useState('');
+  const [apiKey, setApiKey] = useState('');
+  const selectedAdapters = adapterCandidates.filter(edge => adapters.includes(edge.id)).map(edge => edge.id);
   const activeId = isActiveBuild(build) ? build!.id : null;
   useEffect(() => {
     if (!activeId) return;
@@ -33,16 +41,28 @@ export function LocalBuild({ projectId, token, disabled, concreteId, blueprint =
     setStarting(true); setError('');
     try {
       setSelectedPath('');
-      setBuild(await request<Build>('/projects/' + projectId + (blueprint ? '/builds/blueprint' : concreteId ? '/concrete-builds' : '/builds'),
-        { method: 'POST', token, ...(blueprint ? { body: {} } : concreteId ? { body: { blueprintId: concreteId } } : {}) }));
+      setBuild(await request<Build>('/projects/' + projectId + (blueprint ? '/builds/blueprint' : '/builds'),
+        { method: 'POST', token, ...(blueprint ? { body: { adapterEdges: selectedAdapters,
+          ...(selectedAdapters.length ? { ai: { baseUrl, model, apiKey } } : {}) } } : {}) }));
     } catch (e) { setError((e as Error).message); }
-    finally { setStarting(false); }
+    finally { setStarting(false); setApiKey(''); }
   }
   return <section aria-label="Local build">
-    <h3>{blueprint ? 'Build application' : concreteId ? 'Concrete application build' : 'Local build'}</h3>
-    <p>{blueprint ? 'Build the saved Blueprint using its pinned module versions. Review generated files before deployment.' : concreteId ? 'Build the saved composition using the pinned local ecommerce modules.' : 'Build the saved model locally. Review generated migrations before applying them to any database. This does not deploy your app.'}</p>
-    <button disabled={disabled || starting || !!activeId} onClick={() => void start()}>{starting ? 'Starting…' : blueprint ? 'Build Blueprint' : concreteId ? 'Build ecommerce app' : 'Start local build'}</button>
-    {disabled && <p>Save or reload the data model before starting a build.</p>}
+    <h3>{blueprint ? 'Build application' : 'Local build'}</h3>
+    <p>{blueprint ? 'Build the saved Blueprint using its pinned module versions. Review generated files before deployment.' : 'Build the saved model locally. Review generated migrations before applying them to any database. This does not deploy your app.'}</p>
+    {blueprint && adapterCandidates.length > 0 && <fieldset>
+      <legend>Connections needing an adapter</legend>
+      {adapterCandidates.map(edge => <label key={edge.id}><input type="checkbox" checked={adapters.includes(edge.id)}
+        onChange={event => setAdapters(current => event.target.checked ? [...current, edge.id] : current.filter(id => id !== edge.id))} /> {edge.label}</label>)}
+      {!!selectedAdapters.length && <>
+        <label>AI base URL<input value={baseUrl} onChange={event => setBaseUrl(event.target.value)} /></label>
+        <label>AI model<input value={model} onChange={event => setModel(event.target.value)} /></label>
+        <label>AI API key<input type="password" autoComplete="off" value={apiKey} onChange={event => setApiKey(event.target.value)} /></label>
+      </>}
+    </fieldset>}
+    <button disabled={disabled || starting || !!activeId || !!blueprint && selectedAdapters.length !== adapterCandidates.length ||
+      !!selectedAdapters.length && (!baseUrl || !model || !apiKey)} onClick={() => void start()}>{starting ? 'Starting…' : blueprint ? 'Build Blueprint' : 'Start local build'}</button>
+    {disabled && <p>{blueprint ? 'Save the Blueprint before starting a build.' : 'Save or reload the data model before starting a build.'}</p>}
     {build && <div role="status">
       <p>Build {build.id} · revision {build.revision} · {build.status}</p>
       {build.error && <p role="alert">{build.error}</p>}

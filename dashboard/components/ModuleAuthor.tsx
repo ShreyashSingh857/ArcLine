@@ -11,7 +11,7 @@ export function ModuleAuthor({ token, onPublished }: { token: string; onPublishe
   const [name, setName] = useState('');
   const [version, setVersion] = useState('1.0.0');
   const [visibility, setVisibility] = useState('private');
-  const [provides, setProvides] = useState('[{"id":"run","contractId":"example.run","version":"1.0.0","binding":"function","features":{}}]');
+  const [provides, setProvides] = useState('[{"id":"run","contractId":"function.transform","version":"1.0.0","binding":"function-pipeline-v1","features":{"schema":"text"}}]');
   const [requires, setRequires] = useState('[]');
   const [source, setSource] = useState('export function createModule({ config, dependencies, http }) {\n  return { ports: { run: async (input) => input } };\n}\n');
   const [message, setMessage] = useState('');

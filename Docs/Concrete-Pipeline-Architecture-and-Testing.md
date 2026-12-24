@@ -1,5 +1,7 @@
 # Concrete pipeline architecture and testing
 
+Historical reference. The Composition Lab and old local modules have been retired. See [Composable modules](roadmaps/composable-modules.md) for the current workflow.
+
 Service ports in the diagram are internal to Docker. The local host publishes the dashboard on 14300, ArcLine on 14301, ModuleHub on 14302, PostgreSQL on 15432, and MinIO on 19000 and 19001.
 
 ## What runs where

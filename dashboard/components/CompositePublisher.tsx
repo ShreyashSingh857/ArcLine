@@ -22,9 +22,8 @@ export function CompositePublisher({ nodes, edges, catalog, token, onPublished }
   const ports = nodes.flatMap((n, i) => {
     const manifest = modules[i]?.manifest;
     return (['requires', 'provides'] as const).flatMap(direction => (manifest?.[direction] ?? [])
-      .filter(p => !edges.some(e => direction === 'requires'
-        ? e.target === n.id && e.targetPort === p.id
-        : e.source === n.id && e.sourcePort === p.id))
+      .filter(p => direction === 'provides' || !edges.some(e =>
+        e.target === n.id && e.targetPort === p.id))
       .map((port, j) => ({ key: direction + '-' + i + '-' + j, nodeId: n.id, direction, port,
         label: (modules[i]?.name ?? n.id) + ' · ' + port.id })));
   });

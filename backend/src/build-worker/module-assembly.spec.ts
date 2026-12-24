@@ -15,10 +15,20 @@ function fixture(): AssemblyInput {
   ], connections: [{ source: 'provider', sourcePort: 'out', target: 'consumer', targetPort: 'in' }] };
 }
 describe('concrete module assembly', () => {
-  it('runs independently assembled modules and adapters in the generated application', async () => {
+  it('runs a composed function pipeline and adapter in the generated application', async () => {
     const input = fixture();
-    input.modules[1].files[0].content = 'export async function createModule({dependencies,http}){http.route("GET","/value",(_req,res)=>res.end(String(dependencies.in)));return {ports:{}}}';
-    input.connections[0].adapter = { path: 'adapter.mjs', content: 'export const adapt = value => value * 2;' };
+    const pipelinePort = (id: string) => ({ id, contractId: 'function.transform', version: '1.0.0',
+      binding: 'function-pipeline-v1', features: { schema: 'number' } });
+    input.modules[0].manifest.provides = [pipelinePort('out')];
+    input.modules[0].files[0].content = 'export async function createModule(){return {ports:{out:x=>x+1}}}';
+    input.modules[1].manifest.requires = [pipelinePort('in')];
+    input.modules[1].manifest.provides = [pipelinePort('next')];
+    input.modules[1].files[0].content = 'export async function createModule(){return {ports:{next:x=>x*2}}}';
+    input.modules.push({ nodeId: 'route', manifest: { entrypoint: 'src/index.mjs', provides: [], requires: [pipelinePort('run')] },
+      files: [{ path: 'src/index.mjs', content: 'export async function createModule({dependencies,http}){http.route("GET","/value",async (_req,res)=>res.end(String(await dependencies.run(20))));return {ports:{}}}' }] });
+    input.nodeOrder.push('route');
+    input.connections.push({ source: 'consumer', sourcePort: 'next', target: 'route', targetPort: 'run',
+      adapter: { path: 'adapter.mjs', content: 'export const adapt = fn => async value => (await fn(value))*2;' } });
     const dir = await mkdtemp(join(tmpdir(), 'arcline-assembly-test-'));
     const socket = createServer();
     await new Promise<void>(resolve => socket.listen(0, '127.0.0.1', resolve));
@@ -48,6 +58,18 @@ describe('concrete module assembly', () => {
       await rm(dir, { recursive: true, force: true });
     }
   }, 15000);
+  it('marks callable transformation steps for automatic pipeline composition', () => {
+    const input = fixture();
+    const pipelinePort = (id: string) => ({ id, contractId: 'function.transform', version: '1.0.0',
+      binding: 'function-pipeline-v1', features: { schema: 'text' } });
+    input.modules[0].manifest.provides = [pipelinePort('out')];
+    input.modules[1].manifest.requires = [pipelinePort('in')];
+    input.modules[1].manifest.provides = [pipelinePort('next')];
+    const files = assembleModules(input);
+    const plan = JSON.parse(files.find(file => file.path === 'assembly.json')!.content);
+    expect(plan.modules[1].pipeline).toEqual({ input: 'in', output: 'next' });
+    expect(files.find(file => file.path === 'server.mjs')!.content).toContain('transform(await previous(input))');
+  });
   it('emits independent module files and a dependency ordered bootstrap', () => {
     const files = assembleModules(fixture());
     expect(files.map(f => f.path)).toContain('modules/provider/src/index.mjs');

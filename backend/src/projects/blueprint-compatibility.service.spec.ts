@@ -27,11 +27,10 @@ describe('saved Blueprint compatibility', () => {
     const canvas = { revision: 4, nodes: [{ id: 'store', moduleVersionId: 'v1' }, { id: 'view', moduleVersionId: 'v2' }],
       edges: [{ ...edge, sourcePort: undefined, targetPort: undefined }] };
     const projects = { blueprint: jest.fn().mockResolvedValue(canvas) };
-    const composition = { get: jest.fn().mockResolvedValue({ contracts: [contract] }) };
     const hub = { visibleManifests: jest.fn().mockResolvedValue(new Map([
       ['v1', { provides: [offer], requires: [] }], ['v2', { provides: [], requires: [need] }],
     ])) };
-    const service = new BlueprintCompatibilityService(projects as never, composition as never, hub as never);
+    const service = new BlueprintCompatibilityService(projects as never, hub as never);
     const result = await service.check('owner', 'project', 'Bearer local');
     expect(result).toMatchObject({ revision: 4, edges: [{ status: 'unbound' }], missing: [{ nodeId: 'view', portId: 'input' }] });
     expect(projects.blueprint).toHaveBeenCalledWith('owner', 'project');

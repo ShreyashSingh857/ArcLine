@@ -75,8 +75,17 @@ export function assembleModules(input: AssemblyInput): GeneratedFile[] {
   }
   const definitions = input.nodeOrder.map(id => {
     const module = modules.get(id)!;
+    const pipelineInputs = module.manifest.requires.filter(port =>
+      port.contractId === 'function.transform' && port.binding === 'function-pipeline-v1');
+    const pipelineOutputs = module.manifest.provides.filter(port =>
+      port.contractId === 'function.transform' && port.binding === 'function-pipeline-v1');
+    if (pipelineInputs.length && pipelineOutputs.length && (pipelineInputs.length !== 1 || pipelineOutputs.length !== 1)) {
+      fail('A function pipeline step must have one input and one output');
+    }
     return { id, entry: './modules/' + id + '/' + module.manifest.entrypoint, config: module.config ?? {},
-      provides: module.manifest.provides.map(p => p.id) };
+      provides: module.manifest.provides.map(p => p.id),
+      ...(pipelineInputs.length && pipelineOutputs.length
+        ? { pipeline: { input: pipelineInputs[0].id, output: pipelineOutputs[0].id } } : {}) };
   });
   add('assembly.json', JSON.stringify({ modules: definitions, connections: edges }, null, 2) + '\n');
   add('server.mjs', runtime);
@@ -132,7 +141,14 @@ for (const node of plan.modules) {
   const module = await import(new URL(node.entry, base));
   const instance = await module.createModule({config: node.config, dependencies, http});
   if (!instance?.ports || node.provides.some(p => instance.ports[p] === undefined)) throw Error('Invalid module ports: ' + node.id);
-  instances.set(node.id, instance);
+  if (node.pipeline) {
+    const previous = dependencies[node.pipeline.input], transform = instance.ports[node.pipeline.output];
+    if (typeof previous !== 'function' || typeof transform !== 'function') throw Error('Invalid function pipeline: ' + node.id);
+    instances.set(node.id, { ...instance, ports: { ...instance.ports,
+      [node.pipeline.output]: async input => transform(await previous(input)) } });
+  } else {
+    instances.set(node.id, instance);
+  }
 }
 const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.ico':'image/x-icon'};
 const server = createServer(async (req, res) => {

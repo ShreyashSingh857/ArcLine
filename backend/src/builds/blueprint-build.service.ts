@@ -37,7 +37,8 @@ export class BlueprintBuildService {
       const settingsGraph = { id: 'arcline.saved-canvas', name: canvas.name ?? 'Blueprint',
         nodes: canvas.nodes.map(node => ({ id: node.id, moduleId: node.moduleVersionId, position: node.position })),
         edges: canvas.edges.map(edge => ({ ...edge, sourcePort: edge.sourcePort!, targetPort: edge.targetPort! })) };
-      const settings = canvasBuildSettings(settingsGraph, project.blueprint, selections, project.dataModelRevision);
+      const settings = canvasBuildSettings(settingsGraph, project.blueprint, selections, project.dataModelRevision,
+        new Map(expanded.modules.map(module => [module.nodeId, module.manifest])));
       expanded.modules = expanded.modules.map(module => applyPostgresSettings(module, settings.postgres.get(module.nodeId)));
       const size = expanded.modules.reduce((total, module) =>
         total + module.files.reduce((sum, file) => sum + Buffer.byteLength(file.content), 0), 0);

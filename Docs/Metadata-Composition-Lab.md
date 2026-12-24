@@ -1,5 +1,7 @@
 # Metadata Composition Lab
 
+Retired. Composition now happens in [Blueprint](roadmaps/composable-modules.md).
+
 The Composition Lab lets a project author contracts, driver profiles and
 abstract modules, then connect module instances in multiple Blueprint drafts.
 The Blueprint editor owns one named canvas per project. Save the canvas and

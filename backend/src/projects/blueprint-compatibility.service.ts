@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { validatePortCompatibility, sharePortInterface } from '../composition/contracts';
-import { CompositionService } from '../composition/composition.service';
 import type { ContractDefinition, FeatureType, PortDefinition } from '../composition/types';
 import { HubClient } from '../registry/hub-client';
 import type { BlueprintGraphEdge } from './blueprint';
@@ -41,21 +40,18 @@ export function checkBlueprintPortPair(edge: BlueprintGraphEdge, provided: PortD
 
 @Injectable()
 export class BlueprintCompatibilityService {
-  constructor(private readonly projects: ProjectsService, private readonly composition: CompositionService,
-    private readonly hub: HubClient) {}
+  constructor(private readonly projects: ProjectsService, private readonly hub: HubClient) {}
 
   async check(userId: string, projectId: string, authorization: string) {
     // Authorize the project before contacting the registry.
     const canvas = await this.projects.blueprint(userId, projectId);
-    const [doc, manifests] = await Promise.all([
-      this.composition.get(userId, projectId), this.hub.visibleManifests(authorization),
-    ]);
+    const manifests = await this.hub.visibleManifests(authorization);
     const byNode = new Map(canvas.nodes.map(node => [node.id, manifests.get(node.moduleVersionId)]));
     const edges = canvas.edges.map(edge => {
       const provider = byNode.get(edge.source), consumer = byNode.get(edge.target);
       if (!provider || !consumer) return { edgeId: edge.id, status: 'unbound' as const,
         reason: 'Select an accessible published implementation for both nodes.' };
-      return checkBlueprintPortPair(edge, provider.provides, consumer.requires, doc.contracts);
+      return checkBlueprintPortPair(edge, provider.provides, consumer.requires, []);
     });
     const connected = new Set(canvas.edges.filter((_, index) => ['compatible', 'needs-adapter'].includes(edges[index].status))
       .map(edge => JSON.stringify([edge.target, edge.targetPort])));

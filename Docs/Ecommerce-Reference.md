@@ -1,5 +1,7 @@
 # Ecommerce reference application
 
+Historical reference. The hardcoded commerce build path has been retired. See [Composable modules](roadmaps/composable-modules.md).
+
 The reference uses a saved ArcLine Composition Lab profile with PostgreSQL,
 catalog, orders and storefront nodes. The concrete build endpoint validates
 the saved graph and definitions. The local worker verifies SHA-256 hashes and

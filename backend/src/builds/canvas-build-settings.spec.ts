@@ -8,6 +8,16 @@ const canvas = (postgres: Record<string, unknown> = {}, versionId = 'v1') => ({ 
   nodes: [{ id: 'db', moduleVersionId: versionId, config: { arclineNode: { role: 'postgresql' }, postgres } }] });
 
 describe('saved canvas build settings', () => {
+  it('recognizes PostgreSQL from the published contract on a new Blueprint node', () => {
+    const saved = { nodes: [{ id: 'db', moduleVersionId: 'v1', config: {
+      postgres: { connectionMode: 'pool', schema: { kind: 'saved-model', revision: 4 } },
+    } }], edges: [] };
+    const port = { id: 'pool', contractId: 'sql.postgres', version: '1.0.0', binding: 'postgres-pool', features: {} };
+    const settings = canvasBuildSettings(graph, saved, selections, 4,
+      new Map([['db', { provides: [port], requires: [] }]]));
+    expect(settings.useProjectSchema).toBe(true);
+    expect(settings.postgres.get('db')?.mode).toBe('pool');
+  });
   it('uses a matching saved schema revision and rejects stale revisions', () => {
     const saved = canvas({ schema: { kind: 'saved-model', revision: 4 }, connectionMode: 'pool' });
     const settings = canvasBuildSettings(graph, saved, selections, 4);

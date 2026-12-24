@@ -7,7 +7,7 @@ import { ReactFlow, Background, BackgroundVariant, Controls, MiniMap, Handle, Po
   type EdgeChange, type ReactFlowInstance, type NodeProps } from '@xyflow/react';
 import { request, ApiError, type Blueprint, type BlueprintEdge, type BlueprintCompatibility } from '../lib/api';
 import { findOpenPosition, validateBlueprint } from '../lib/blueprint';
-import { categories, filterCatalog, latestCatalog, moduleCategory, moduleOrigin, moduleOrigins,
+import { categories, filterCatalog, latestCatalog, moduleCategory, moduleOrigin,
   type CatalogModule, type ModuleOrigin } from '../lib/catalog';
 import { fitsNodeRole, labelNodes, nodeRole, nodeRoles, nodeSettings, roleVersionId, type NodeRole } from '../lib/node-roles';
 import { suggestPortBinding } from '../lib/module-compatibility';
@@ -71,7 +71,7 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
   const [category, setCategory] = useState('');
   const [origin, setOrigin] = useState<ModuleOrigin | ''>('');
   const [olderVersions, setOlderVersions] = useState(false);
-  const [libraryView, setLibraryView] = useState<'roles' | 'hub'>('roles');
+  const [kind, setKind] = useState('');
   const [page, setPage] = useState(0);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
@@ -156,11 +156,14 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
     return () => { window.removeEventListener('click', close); window.removeEventListener('keydown', close); };
   }, [menu]);
 
-  const filtered = useMemo(() => filterCatalog(olderVersions ? catalog : latestCatalog(catalog), query, category, origin), [catalog, query, category, origin, olderVersions]);
+  const filtered = useMemo(() => filterCatalog(olderVersions ? catalog : latestCatalog(catalog), query, category, origin)
+    .filter(item => !kind || (item.manifest?.kind ?? 'module') === kind), [catalog, query, category, origin, olderVersions, kind]);
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, pages - 1);
   const selectedNode = nodes.find(n => n.id === selected);
   const selectedModule = catalog.find(m => m.versionId === selectedNode?.data.moduleVersionId);
+  const postgresProvider = selectedModule?.manifest?.provides.some(port => port.contractId === 'sql.postgres');
+  const postgresConnector = !!postgresProvider && !!selectedModule?.manifest?.requires.some(port => port.contractId === 'sql.postgres');
   const selectedRole = selectedNode && nodeRole(selectedNode.data);
   const implementations = selectedRole ? catalog.filter(item => fitsNodeRole(item, selectedRole)) : [];
   const labels = labelNodes(nodes.map(n => ({ id: n.id, position: n.position, moduleVersionId: n.data.moduleVersionId, config: n.data.config })), catalog);
@@ -300,32 +303,23 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
   function openLibrary(e?: React.MouseEvent) {
     if (e) insertion.current = { x: e.clientX, y: e.clientY };
     setLibraryOpen(true); setMenu(null);
-    if (libraryView === 'hub') setTimeout(() => searchInput.current?.focus(), 0);
+    setTimeout(() => searchInput.current?.focus(), 0);
   }
   const content = <section ref={editor} className={styles.editor + (fallbackFullscreen ? ' ' + styles.maximized : '')} aria-label="Blueprint editor">
     {message && <div className={styles.message} role="status">{message}<button className="secondary" onClick={() => setMessage('')} aria-label="Dismiss message">×</button></div>}
     <div className={styles.body} inert={saving}>
       <aside className={styles.library + (libraryOpen ? ' ' + styles.open : '')}>
         <div className={styles.panelHeading}><strong>Add a node</strong><button className={styles.close} onClick={() => setLibraryOpen(false)} aria-label="Close library">×</button></div>
-        <div className={styles.libraryTabs} aria-label="Node library">
-          <button type="button" aria-pressed={libraryView === 'roles'} onClick={() => setLibraryView('roles')}>Node types</button>
-          <button type="button" aria-pressed={libraryView === 'hub'} onClick={() => setLibraryView('hub')}>ModuleHub</button>
-        </div>
-        {libraryView === 'roles' ? <div className={styles.libraryList}>
-          <p className={styles.empty}>Choose a type, then configure the node.</p>
-          {Object.entries(nodeRoles).map(([role, item]) => <button className={styles.libraryItem} key={role} disabled={loading || saving}
-            draggable={!loading && !saving} onDragStart={e => { e.dataTransfer.setData('application/arcline-role', role); e.dataTransfer.effectAllowed = 'copy'; }}
-            onClick={() => addRole(role as NodeRole)}>
-            <span className={styles.itemIcon}><WorkspaceIcon name={item.category === 'Database' ? 'database' : 'box'} /></span>
-            <span><strong>{item.label}</strong><small>{item.description}</small></span>
-            <WorkspaceIcon name="plus" size={15} />
-          </button>)}
-        </div> : <>
         <div className={styles.libraryFilters}>
           <label className={styles.search}><WorkspaceIcon name="search" /><input ref={searchInput} aria-label="Search modules" placeholder="Search modules" value={query}
             onChange={e => { setQuery(e.target.value); setPage(0); }} /></label>
           <select aria-label="Module category" value={category} onChange={e => { setCategory(e.target.value); setPage(0); }}>
             <option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}
+          </select>
+          <select aria-label="Module kind" value={kind} onChange={e => { setKind(e.target.value); setPage(0); }}>
+            <option value="">All kinds</option><option value="function">Functions</option>
+            <option value="micro-module">Micro-modules</option><option value="module">Modules</option>
+            <option value="composite">Composites</option>
           </select>
           <select aria-label="Module source" value={origin} onChange={e => { setOrigin(e.target.value as ModuleOrigin | ''); setPage(0); }}>
             <option value="">All sources</option>
@@ -342,14 +336,13 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
             draggable onDragStart={e => { e.dataTransfer.setData('application/arcline-module', item.versionId); e.dataTransfer.effectAllowed = 'copy'; }}
             onClick={() => addNode(item.versionId)} disabled={loading || saving}>
             <span className={styles.itemIcon}><WorkspaceIcon name={moduleCategory(item) === 'Database' ? 'database' : 'box'} /></span>
-            <span><strong>{item.name}</strong><small>{moduleOrigins[moduleOrigin(item)]} · v{item.version}</small></span>
+            <span><strong>{item.name}</strong><small>{item.manifest?.kind ?? 'module'} · v{item.version}</small></span>
             <WorkspaceIcon name="plus" size={15} />
           </button>)}
-          {!filtered.length && <p className={styles.empty}>{catalogError || 'No matching modules.'}</p>}
+          {!filtered.length && <p className={styles.empty}>{catalogError || 'No matching modules. Create a reusable module from the Blueprint toolbar.'}</p>}
         </div>
         <div className={styles.pagination}><button className="secondary" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>‹</button>
           <span>{currentPage + 1} / {pages}</span><button className="secondary" disabled={currentPage >= pages - 1} onClick={() => setPage(currentPage + 1)}>›</button></div>
-        </>}
       </aside>
       <div className={styles.canvas} ref={canvas} onDragOver={e => {
         if (e.dataTransfer.types.includes('application/arcline-module') || e.dataTransfer.types.includes('application/arcline-role')) {
@@ -377,7 +370,9 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
             <button className="secondary" disabled={dirty || !revision || saving || loading}
               onClick={() => setCheckAttempt(attempt => attempt + 1)}>Validate Blueprint</button>
             <details><summary>Build application</summary>
-              <LocalBuild projectId={projectId} token={token} blueprint disabled={dirty || !revision || saving || loading || conflict} />
+              <LocalBuild projectId={projectId} token={token} blueprint disabled={dirty || !revision || saving || loading || conflict}
+                adapterCandidates={edges.filter(edge => edgeResults.get(edge.id)?.status === 'needs-adapter')
+                  .map(edge => ({ id: edge.id, label: describeNode(edge.source).name + ' → ' + describeNode(edge.target).name }))} />
             </details>
             <details><summary>Publish composite</summary>
               <CompositePublisher token={token} catalog={catalog} onPublished={onModuleUploaded}
@@ -418,7 +413,7 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
           <MiniMap pannable zoomable nodeColor={n => n.selected ? '#a99aff' : '#59668b'} maskColor="#131824aa" />
         </ReactFlow>}
         {!loading && !nodes.length && <div className={styles.canvasEmpty}>
-          <strong>Start your Blueprint</strong><span>Add a node by type. Choose its implementation in the inspector.</span>
+          <strong>Start your Blueprint</strong><span>Add a published module from the library, then connect its ports.</span>
           <button onClick={() => openLibrary()}>Browse node types</button>
         </div>}
         {!loading && nodes.length > 0 && <p className={styles.direction}>Provides → Requires</p>}
@@ -480,7 +475,14 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
             <ModuleDetails module={selectedModule} viewerId={viewerId} />
           </details> : (!selectedRole || selectedNode.data.moduleVersionId !== roleVersionId(selectedRole)) &&
             <p>The saved ModuleHub version is unavailable. {selectedRole && 'Choose a visible implementation.'}</p>}
-          {selectedRole !== 'postgresql' && selectedRole !== 'postgresql-connector' && selectedRole !== 'dashboard' &&
+          {!selectedRole && postgresProvider && <PostgresNodeSettings
+            projectId={projectId} token={token} config={selectedNode.data.config}
+            onChange={config => updateNode(selectedNode.id, data => ({ ...data, config }))}
+            onOpenDataDesigner={async () => {
+              if (fullscreen || fallbackFullscreen) await toggleFullscreen();
+              onOpenDataDesigner();
+            }} connector={postgresConnector} dataModelRefreshKey={dataModelRefreshKey} />}
+          {!postgresProvider && selectedRole !== 'postgresql' && selectedRole !== 'postgresql-connector' && selectedRole !== 'dashboard' &&
             <details><summary>Module settings</summary><ModuleConfiguration key={selectedNode.id}
               initial={Object.fromEntries(Object.entries(selectedNode.data.config).filter(([key]) => key !== 'arclineNode'))} onApply={applyConfig} /></details>}
           <div className={styles.inspectorActions}><button className="secondary" onClick={() => duplicate(selectedNode.id)}>Duplicate</button>

@@ -1,5 +1,7 @@
 # Concrete module pipeline
 
+Historical reference. See [Composable modules](roadmaps/composable-modules.md) for the current Blueprint workflow.
+
 ## Local commerce example
 
 The example uses five independently uploaded Node modules. Each ZIP contains a root
