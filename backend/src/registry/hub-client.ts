@@ -6,7 +6,14 @@ import type { AbstractModule } from '../composition/types';
 import type { ConcreteModuleInput } from '../build-worker/module-assembly';
 import { readZipFiles } from './zip-files';
 
-export type HubManifest = AbstractModule & { schemaVersion: 1; entrypoint: string };
+export type ModuleKind = 'function' | 'micro-module' | 'module' | 'composite';
+export type CompositeDefinition = {
+  nodes: { id: string; moduleVersionId: string; config?: Record<string, unknown> }[];
+  edges: { source: string; sourcePort: string; target: string; targetPort: string }[];
+  inputs: { portId: string; nodeId: string; targetPort: string }[];
+  outputs: { portId: string; nodeId: string; sourcePort: string }[];
+};
+export type HubManifest = AbstractModule & { schemaVersion: 1; entrypoint?: string; kind?: ModuleKind; composition?: CompositeDefinition };
 export type HubSelection = { moduleId: string; versionId: string };
 type HubDetail = { id: string; versionId: string; version: string; digest: string | null; manifest: HubManifest | null };
 
@@ -55,6 +62,33 @@ export class HubClient {
   }
 
   async resolve(selection: HubSelection, expected: AbstractModule, nodeId: string, authorization: string): Promise<ConcreteModuleInput> {
+    const resolved = await this.resolvePackage(selection, authorization);
+    const m = resolved.manifest;
+    const metadata: AbstractModule = { id: m.id, name: m.name, version: m.version, runtime: m.runtime, type: m.type,
+      ...(m.dataAccess ? { dataAccess: m.dataAccess } : {}), provides: m.provides, requires: m.requires };
+    if (!isDeepStrictEqual(metadata, expected) || !m.entrypoint)
+      throw new BadRequestException('Hub module does not match the saved blueprint definition');
+    return { nodeId, manifest: { ...m, entrypoint: m.entrypoint }, files: resolved.files };
+  }
+
+  async resolveVersion(versionId: string, authorization: string, catalog: Map<string, string>) {
+    const moduleId = catalog.get(versionId);
+    if (!moduleId) throw new NotFoundException('A selected ModuleHub version is unavailable');
+    return this.resolvePackage({ moduleId, versionId }, authorization);
+  }
+
+  async visibleVersions(authorization: string): Promise<Map<string, string>> {
+    if (!/^Bearer [^ ]+$/.test(authorization)) throw new BadRequestException('Invalid ModuleHub authorization');
+    const response = await this.get('/modules', authorization, 4 * 1024 * 1024);
+    let payload: HubDetail[];
+    try { payload = JSON.parse(response.toString('utf8')); }
+    catch { throw new ServiceUnavailableException('Invalid ModuleHub catalog'); }
+    if (!Array.isArray(payload)) throw new ServiceUnavailableException('Invalid ModuleHub catalog');
+    return new Map(payload.filter(item => item?.manifest?.schemaVersion === 1 && typeof item.id === 'string' &&
+      typeof item.versionId === 'string' && typeof item.digest === 'string').map(item => [item.versionId, item.id]));
+  }
+
+  private async resolvePackage(selection: HubSelection, authorization: string): Promise<{ manifest: HubManifest; files: { path: string; content: string }[] }> {
     if (!/^[a-zA-Z0-9_-]{1,100}$/.test(selection.moduleId) || !/^[a-zA-Z0-9_-]{1,100}$/.test(selection.versionId) ||
         !/^Bearer [^ ]+$/.test(authorization)) throw new BadRequestException('Invalid Hub selection');
     let detail: HubDetail;
@@ -64,9 +98,6 @@ export class HubClient {
     if (!m || m.schemaVersion !== 1 || m.runtime !== 'node' || detail.versionId !== selection.versionId ||
         detail.version !== m.version || !detail.digest || !/^[a-f0-9]{64}$/.test(detail.digest))
       throw new BadRequestException('Select a validated concrete module version');
-    const metadata: AbstractModule = { id: m.id, name: m.name, version: m.version, runtime: m.runtime, type: m.type,
-      ...(m.dataAccess ? { dataAccess: m.dataAccess } : {}), provides: m.provides, requires: m.requires };
-    if (!isDeepStrictEqual(metadata, expected)) throw new BadRequestException('Hub module does not match the saved blueprint definition');
     const zip = await this.get('/modules/' + selection.moduleId + '/source', authorization, 8 * 1024 * 1024);
     if (createHash('sha256').update(zip).digest('hex') !== detail.digest) throw new BadRequestException('Module source digest mismatch');
     const contents = readZipFiles(zip), manifestBytes = contents.get('arc-module.json');
@@ -74,7 +105,7 @@ export class HubClient {
     try { archiveManifest = JSON.parse(manifestBytes?.toString('utf8') ?? ''); } catch { throw new BadRequestException('Invalid source manifest'); }
     // The Hub normalizes the manifest before storing it. Match the fields that affect execution.
     const raw = archiveManifest as HubManifest;
-    if (!raw || !['schemaVersion','id','name','version','runtime','type','dataAccess','entrypoint','provides','requires']
+    if (!raw || !['schemaVersion','id','name','version','runtime','type','dataAccess','entrypoint','provides','requires','kind','composition']
       .every(k => isDeepStrictEqual(raw[k as keyof HubManifest], m[k as keyof HubManifest])))
       throw new BadRequestException('Source manifest differs from Hub metadata');
     const files: { path: string; content: string }[] = [];
@@ -86,7 +117,7 @@ export class HubClient {
           path.split('/').some(p => p.startsWith('.') || p === 'node_modules')) throw new BadRequestException('Unsupported module file');
       try { files.push({ path, content: decoder.decode(bytes) }); } catch { throw new BadRequestException('Module files must be UTF-8 text'); }
     }
-    if (!files.some(f => f.path === m.entrypoint)) throw new BadRequestException('Module entrypoint missing');
-    return { nodeId, manifest: m, files };
+    if (m.kind !== 'composite' && (!m.entrypoint || !files.some(f => f.path === m.entrypoint))) throw new BadRequestException('Module entrypoint missing');
+    return { manifest: m, files };
   }
 }

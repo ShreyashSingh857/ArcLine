@@ -102,7 +102,7 @@ export function assembleModules(input: AssemblyInput): GeneratedFile[] {
   const services = postgres
     ? '    depends_on:\n      postgres:\n        condition: service_healthy\n  postgres:\n    image: postgres:17-alpine\n    environment:\n      POSTGRES_USER: app\n      POSTGRES_DB: "' + databaseName + '"\n      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}\n    healthcheck:\n      test: ["CMD-SHELL", "pg_isready -U app -d ' + databaseName + '"]\n      interval: 3s\n      timeout: 3s\n      retries: 20\n    volumes:\n      - appdata:/var/lib/postgresql/data\nvolumes:\n  appdata:\n'
     : '';
-  add('compose.yaml', 'services:\n  app:\n    build: .\n    environment:\n' + database + '      PORT: 4000\n    ports:\n      - "127.0.0.1:${APP_HOST_PORT:-4000}:4000"\n' + services);
+  add('compose.yaml', 'services:\n  app:\n    build: .\n    environment:\n' + database + '      APP_JWT_SECRET: ${APP_JWT_SECRET:-}\n      PORT: 4000\n    ports:\n      - "127.0.0.1:${APP_HOST_PORT:-19400}:4000"\n' + services);
   return files;
 }
 

@@ -74,6 +74,11 @@ describe('concrete module assembly', () => {
     input.modules[0].config = { postgres: { databaseName: 'invalid/name' } };
     expect(() => assembleModules(input)).toThrow('Invalid PostgreSQL database name');
   });
+
+  it('passes the application JWT secret through the generated Compose environment', () => {
+    const compose = assembleModules(fixture()).find(file => file.path === 'compose.yaml')?.content;
+    expect(compose).toContain('APP_JWT_SECRET: ${APP_JWT_SECRET:-}');
+  });
   it('rejects path traversal, cycles and conflicting dependencies', () => {
     const unsafe = fixture(); unsafe.modules[0].files.push({ path: '../escape', content: '' });
     expect(() => assembleModules(unsafe)).toThrow('Invalid module path');
