@@ -15,6 +15,7 @@ export function CompositePublisher({ nodes, edges, catalog, token, onPublished }
   const [version, setVersion] = useState('1.0.0');
   const [visibility, setVisibility] = useState('private');
   const [exposed, setExposed] = useState<string[]>([]);
+  const [includeConfig, setIncludeConfig] = useState(false);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const modules = nodes.map(n => catalog.find(m => m.versionId === n.moduleVersionId));
@@ -29,10 +30,12 @@ export function CompositePublisher({ nodes, edges, catalog, token, onPublished }
   });
   const valid = nodes.length > 0 && modules.every(m => m?.manifest) &&
     edges.every(e => e.sourcePort && e.targetPort);
+  const missingInputs = ports.filter(p => p.direction === 'requires' && !exposed.includes(p.key));
   async function publish() {
     setBusy(true); setMessage('');
     try {
       if (!valid) throw new Error('Choose uploaded module versions and bind every connection first.');
+      if (missingInputs.length) throw new Error('Expose every unconnected required port before publishing.');
       const selected = ports.filter(p => exposed.includes(p.key));
       const inputs = selected.filter(p => p.direction === 'requires').map(p => ({ portId: p.key, nodeId: p.nodeId, targetPort: p.port.id }));
       const outputs = selected.filter(p => p.direction === 'provides').map(p => ({ portId: p.key, nodeId: p.nodeId, sourcePort: p.port.id }));
@@ -40,7 +43,8 @@ export function CompositePublisher({ nodes, edges, catalog, token, onPublished }
         provides: selected.filter(p => p.direction === 'provides').map(p => ({ ...p.port, id: p.key })),
         requires: selected.filter(p => p.direction === 'requires').map(p => ({ ...p.port, id: p.key })),
         composition: {
-          nodes: nodes.map(n => ({ id: n.id, moduleVersionId: n.moduleVersionId })),
+          nodes: nodes.map(n => ({ id: n.id, moduleVersionId: n.moduleVersionId,
+            ...(includeConfig ? { config: Object.fromEntries(Object.entries(n.config).filter(([key]) => key !== 'arclineNode')) } : {}) })),
           edges: edges.map(e => ({ source: e.source, sourcePort: e.sourcePort, target: e.target, targetPort: e.targetPort })),
           inputs, outputs,
         } };
@@ -54,7 +58,10 @@ export function CompositePublisher({ nodes, edges, catalog, token, onPublished }
     finally { setBusy(false); }
   }
   return <form onSubmit={e => { e.preventDefault(); void publish(); }}>
-    <p>Publish the current graph as a reusable composite. Only pinned versions and port bindings are included. Instance settings and secrets are excluded.</p>
+    <p>Publish the current graph as a reusable composite using pinned versions and port bindings.</p>
+    <label><input type="checkbox" checked={includeConfig} onChange={e => setIncludeConfig(e.target.checked)} />
+      Include instance settings</label>
+    <p>Settings may contain credentials. Include them only after reviewing and removing all secrets from the nodes.</p>
     <label>Name<input required maxLength={120} value={name} onChange={e => setName(e.target.value)} /></label>
     <label>Manifest ID<input required pattern="[a-z][a-z0-9._-]*" value={id} onChange={e => setId(e.target.value)} /></label>
     <label>Version<input required value={version} onChange={e => setVersion(e.target.value)} /></label>
@@ -65,7 +72,8 @@ export function CompositePublisher({ nodes, edges, catalog, token, onPublished }
         e.target.checked ? [...old, p.key] : old.filter(k => k !== p.key))} /> {p.direction} · {p.label}
     </label>)}</fieldset>
     {!valid && <p>Use uploaded module versions and bind all connections first.</p>}
-    <button disabled={!valid || busy}>{busy ? 'Publishing…' : 'Publish composite'}</button>
+    {!!missingInputs.length && <p>Expose all unconnected required ports before publishing.</p>}
+    <button disabled={!valid || !!missingInputs.length || busy}>{busy ? 'Publishing…' : 'Publish composite'}</button>
     {message && <p role="status">{message}</p>}
   </form>;
 }

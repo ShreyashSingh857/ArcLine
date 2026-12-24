@@ -13,7 +13,7 @@ export function ModuleAuthor({ token, onPublished }: { token: string; onPublishe
   const [visibility, setVisibility] = useState('private');
   const [provides, setProvides] = useState('[{"id":"run","contractId":"example.run","version":"1.0.0","binding":"function","features":{}}]');
   const [requires, setRequires] = useState('[]');
-  const [source, setSource] = useState('export function createModule({ config, dependencies, http }) {\n  return { run: async (input) => input };\n}\n');
+  const [source, setSource] = useState('export function createModule({ config, dependencies, http }) {\n  return { ports: { run: async (input) => input } };\n}\n');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   async function publish() {
