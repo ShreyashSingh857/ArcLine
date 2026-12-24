@@ -16,6 +16,9 @@ import { ModuleConfiguration } from './ModuleConfiguration';
 import { ModuleDetails, PortList } from './ModuleDetails';
 import { DashboardNodeSettings } from './DashboardNodeSettings';
 import { PostgresNodeSettings } from './PostgresNodeSettings';
+import { LocalBuild } from './LocalBuild';
+import { CompositePublisher } from './CompositePublisher';
+import { ModuleAuthor } from './ModuleAuthor';
 import styles from './BlueprintEditor.module.css';
 
 type ModuleData = { label: string; moduleVersionId: string; config: Record<string, unknown>;
@@ -48,11 +51,11 @@ const PAGE_SIZE = 6;
 type EditorProps = {
   projectId: string; token: string; viewerId: string; catalog: CatalogModule[]; catalogError: string;
   onModuleUploaded: (module: CatalogModule) => void; onOpenDataDesigner: () => void; dataModelRefreshKey: number;
-  onSaved: (doc: Blueprint) => void; onValidate: () => void; compact?: boolean; onDirtyChange?: (dirty: boolean) => void;
+  onSaved: (doc: Blueprint) => void; compact?: boolean; onDirtyChange?: (dirty: boolean) => void;
 };
 
 export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogError, onModuleUploaded, onOpenDataDesigner,
-  dataModelRefreshKey, compact = false, onDirtyChange, onSaved, onValidate }: EditorProps) {
+  dataModelRefreshKey, compact = false, onDirtyChange, onSaved }: EditorProps) {
   const [name, setName] = useState('Main blueprint');
   const [nodes, setNodes] = useState<FlowNode[]>([]);
   const [edges, setEdges] = useState<FlowEdge[]>([]);
@@ -370,12 +373,20 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
             <button className="secondary" disabled={saving} onClick={() => { if (!dirty || confirm('Discard unsaved blueprint changes?')) void load(); }}>Reload</button>
             <button onClick={() => void save()} disabled={!dirty || !name.trim() || loading || saving || conflict}><WorkspaceIcon name="save" size={15} /> {saving ? 'Saving…' : 'Save'}</button>
             <button className="secondary" disabled={dirty || !revision || saving || loading}
-              title={dirty || !revision ? 'Save your Blueprint before checking connections' : 'Open connection checks in Composition Lab'} onClick={async () => {
-                if (fullscreen || fallbackFullscreen) await toggleFullscreen();
-                onValidate();
-              }}>Check connections</button>
+                title="Check saved connection compatibility" onClick={() => setCheckAttempt(attempt => attempt + 1)}>Check connections</button>
             <button className="secondary" disabled={dirty || !revision || saving || loading}
               onClick={() => setCheckAttempt(attempt => attempt + 1)}>Validate Blueprint</button>
+            <details><summary>Build application</summary>
+              <LocalBuild projectId={projectId} token={token} blueprint disabled={dirty || !revision || saving || loading || conflict} />
+            </details>
+            <details><summary>Publish composite</summary>
+              <CompositePublisher token={token} catalog={catalog} onPublished={onModuleUploaded}
+                nodes={nodes.map(n => ({ id: n.id, position: n.position, moduleVersionId: n.data.moduleVersionId, config: n.data.config }))}
+                edges={edges} />
+            </details>
+            <details><summary>Create reusable module</summary>
+              <ModuleAuthor token={token} onPublished={onModuleUploaded} />
+            </details>
           </div>
           <div className={styles.toolGroup}>
             <button className={'secondary ' + styles.toggle} onClick={() => setInspectorOpen(!inspectorOpen)}><WorkspaceIcon name="settings" /> Inspector</button>
@@ -496,7 +507,7 @@ export function BlueprintEditor({ projectId, token, viewerId, catalog, catalogEr
           <p>The arrow shows who provides a capability and who requires it. A runtime request may travel back toward the provider.</p>
           {provider.module?.manifest && <PortList label={provider.name + ' provides'} ports={provider.module.manifest.provides} />}
           {consumer.module?.manifest && <PortList label={consumer.name + ' requires'} ports={consumer.module.manifest.requires} />}
-          <p>Save Blueprint to keep the port binding. Composition Lab can import the selected profiles and build the application.</p>
+          <p>Save Blueprint to keep the port binding. Build the saved application from the Blueprint toolbar.</p>
           <button className="secondary" onClick={() => { setEdges(current => current.filter(e => e.id !== edgeId)); setEdgeId(null); setDirty(true); }}>Remove connection</button>
         </div> : <div className={styles.inspectorContent}><p>Select a module or connection to inspect it.</p>
           <p>Drag from the provider’s right handle to the consumer’s left handle. Right-click the canvas for actions.</p></div>}

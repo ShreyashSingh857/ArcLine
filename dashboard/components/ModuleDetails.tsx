@@ -29,6 +29,7 @@ export function ModuleDetails({ module, viewerId }: { module: CatalogModule; vie
       {manifest && <>
         <div><dt>Module ID</dt><dd><code>{manifest.id}</code></dd></div>
         <div><dt>Declared type</dt><dd><code>{manifest.type}</code></dd></div>
+        <div><dt>Kind</dt><dd>{manifest.kind ?? 'module'}</dd></div>
         <div><dt>Runtime</dt><dd>{manifest.runtime}</dd></div>
       </>}
     </dl>

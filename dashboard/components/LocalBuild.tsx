@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { request } from '../lib/api';
 import { isActiveBuild, type Build } from '../lib/local-build';
 
-export function LocalBuild({ projectId, token, disabled, concreteId }: { projectId: string; token: string; disabled: boolean; concreteId?: string }) {
+export function LocalBuild({ projectId, token, disabled, concreteId, blueprint = false }: { projectId: string; token: string; disabled: boolean; concreteId?: string; blueprint?: boolean }) {
   const [build, setBuild] = useState<Build | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
@@ -33,15 +33,15 @@ export function LocalBuild({ projectId, token, disabled, concreteId }: { project
     setStarting(true); setError('');
     try {
       setSelectedPath('');
-      setBuild(await request<Build>('/projects/' + projectId + (concreteId ? '/concrete-builds' : '/builds'),
-        { method: 'POST', token, ...(concreteId ? { body: { blueprintId: concreteId } } : {}) }));
+      setBuild(await request<Build>('/projects/' + projectId + (blueprint ? '/builds/blueprint' : concreteId ? '/concrete-builds' : '/builds'),
+        { method: 'POST', token, ...(blueprint ? { body: {} } : concreteId ? { body: { blueprintId: concreteId } } : {}) }));
     } catch (e) { setError((e as Error).message); }
     finally { setStarting(false); }
   }
   return <section aria-label="Local build">
-    <h3>{concreteId ? 'Concrete application build' : 'Local build'}</h3>
-    <p>{concreteId ? 'Build the saved composition using the pinned local ecommerce modules.' : 'Build the saved model locally. Review generated migrations before applying them to any database. This does not deploy your app.'}</p>
-    <button disabled={disabled || starting || !!activeId} onClick={() => void start()}>{starting ? 'Starting…' : concreteId ? 'Build ecommerce app' : 'Start local build'}</button>
+    <h3>{blueprint ? 'Build application' : concreteId ? 'Concrete application build' : 'Local build'}</h3>
+    <p>{blueprint ? 'Build the saved Blueprint using its pinned module versions. Review generated files before deployment.' : concreteId ? 'Build the saved composition using the pinned local ecommerce modules.' : 'Build the saved model locally. Review generated migrations before applying them to any database. This does not deploy your app.'}</p>
+    <button disabled={disabled || starting || !!activeId} onClick={() => void start()}>{starting ? 'Starting…' : blueprint ? 'Build Blueprint' : concreteId ? 'Build ecommerce app' : 'Start local build'}</button>
     {disabled && <p>Save or reload the data model before starting a build.</p>}
     {build && <div role="status">
       <p>Build {build.id} · revision {build.revision} · {build.status}</p>

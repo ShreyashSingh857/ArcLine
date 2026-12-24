@@ -1,28 +1,24 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Blueprint, Project } from '../lib/api';
-import { fetchCatalog, moduleOrigin, type CatalogModule } from '../lib/catalog';
-import { labelNodes, nodeRole } from '../lib/node-roles';
-import { postgresConfig, postgresSchema } from '../lib/postgres-node-settings';
+import { useEffect, useRef, useState } from 'react';
+import type { Project } from '../lib/api';
+import { fetchCatalog, type CatalogModule } from '../lib/catalog';
 import { BlueprintEditor } from './BlueprintEditor';
 import { DataDesigner } from './DataDesigner';
-import { CompositionLab } from './CompositionLab';
 import { BuildHistory } from './BuildHistory';
 import { WorkspaceIcon } from './WorkspaceIcon';
 import styles from './ProjectWorkspace.module.css';
 
-type View = 'blueprint' | 'data' | 'lab' | 'builds';
+const ignoreSavedBlueprint = () => {};
+
+type View = 'blueprint' | 'data' | 'builds';
 export function ProjectWorkspace({ project, token, viewerId, onBack }: { project: Project; token: string; viewerId: string; onBack: () => void }) {
-  const [canvas, setCanvas] = useState<Blueprint>();
-  const [focusCanvas, setFocusCanvas] = useState(0);
   const [view, setView] = useState<View>('blueprint');
   const [split, setSplit] = useState(false);
   const [ratio, setRatio] = useState(57);
   const [dragOver, setDragOver] = useState(false);
   const [blueprintDirty, setBlueprintDirty] = useState(false);
   const [dataDirty, setDataDirty] = useState(false);
-  const [labDirty, setLabDirty] = useState(false);
   const [catalog, setCatalog] = useState<CatalogModule[]>([]);
   const [catalogError, setCatalogError] = useState('');
   const [dataModelRevision, setDataModelRevision] = useState<number>();
@@ -38,26 +34,6 @@ export function ProjectWorkspace({ project, token, viewerId, onBack }: { project
   function moduleUploaded(item: CatalogModule) {
     setCatalog(current => [item, ...current.filter(existing => existing.versionId !== item.versionId)]);
   }
-  const { names, versions, buildBlockers } = useMemo(() => {
-    const nodes = canvas?.nodes ?? [];
-    const names = labelNodes(nodes, catalog);
-    const versions = new Map<string, string>();
-    const buildBlockers: string[] = [];
-    const uploads = new Map(catalog.filter(item => moduleOrigin(item) === 'upload').map(item => [item.versionId, item]));
-    for (const node of nodes) {
-      const role = nodeRole(node);
-      const name = names.get(node.id);
-      if (uploads.has(node.moduleVersionId)) versions.set(node.id, node.moduleVersionId);
-      else if (role) buildBlockers.push(name + ' needs an uploaded implementation. Choose one in Blueprint.');
-      if (role !== 'postgresql') continue;
-      const schema = postgresSchema(postgresConfig(node.config).schema);
-      if (schema?.kind === 'custom-sql') buildBlockers.push(name + ' has a custom SQL draft. Choose a Data Designer schema or clear the draft before building.');
-      else if (schema?.kind === 'saved-model' && dataModelRevision !== undefined && schema.revision !== dataModelRevision) {
-        buildBlockers.push(name + ' refers to an earlier schema. Re-select the current saved data model in Blueprint.');
-      }
-    }
-    return { names, versions, buildBlockers };
-  }, [canvas, catalog, dataModelRevision]);
   const resize = (x: number) => {
     const rect = area.current?.getBoundingClientRect();
     if (rect) setRatio(Math.max(30, Math.min(70, (x - rect.left) / rect.width * 100)));
@@ -66,30 +42,26 @@ export function ProjectWorkspace({ project, token, viewerId, onBack }: { project
   return <div className={styles.workspace}>
     <div className={styles.top}>
       <button className={styles.back} onClick={() => {
-        if ((!blueprintDirty && !dataDirty && !labDirty) || confirm('Discard unsaved workspace changes and return to projects?')) onBack();
+        if ((!blueprintDirty && !dataDirty) || confirm('Discard unsaved workspace changes and return to projects?')) onBack();
       }}><WorkspaceIcon name="back" /> Projects</button>
       <span className={styles.divider} />
       <div className={styles.project}><strong>{project.name}</strong></div>
       <div className={styles.tabs} role="tablist" aria-label="Workspace views">
-        {(['blueprint', 'data', 'lab', 'builds'] as const).map(tab => <button key={tab} role="tab"
+        {(['blueprint', 'data', 'builds'] as const).map(tab => <button key={tab} role="tab"
           aria-selected={split ? tab === 'blueprint' || tab === 'data' : view === tab} className={(split ? tab === 'blueprint' || tab === 'data' : view === tab) ? styles.active : ''}
           draggable={tab === 'blueprint' || tab === 'data'} onDragStart={e => { e.dataTransfer.setData('text/plain', tab); e.dataTransfer.effectAllowed = 'move'; }}
           onClick={() => select(tab)}>
-          <WorkspaceIcon name={tab === 'blueprint' ? 'layers' : tab === 'data' ? 'database' : 'grid'} /> {tab === 'blueprint' ? 'Blueprint' : tab === 'lab' ? 'Composition Lab' : tab === 'builds' ? 'Builds' : 'Data designer'}
+          <WorkspaceIcon name={tab === 'blueprint' ? 'layers' : tab === 'data' ? 'database' : 'grid'} /> {tab === 'blueprint' ? 'Blueprint' : tab === 'builds' ? 'Builds' : 'Data designer'}
         </button>)}
       </div>
       <div className={styles.actions}>
-        <button className={styles.outline} disabled={(view === 'lab' || view === 'builds') && !split} onClick={() => setSplit(!split)} aria-pressed={split}>
+        <button className={styles.outline} disabled={view === 'builds' && !split} onClick={() => setSplit(!split)} aria-pressed={split}>
           <WorkspaceIcon name="split" /> {split ? 'Single view' : 'Split view'}
         </button>
       </div>
     </div>
-    <div className={styles.area} hidden={view !== 'lab' || split}><CompositionLab canvas={canvas} focusCanvas={focusCanvas}
-      canvasDirty={blueprintDirty} projectId={project.id} token={token} onDirtyChange={setLabDirty}
-      canvasNodeNames={names} canvasNodeVersions={versions} canvasBuildBlockers={buildBlockers}
-      catalog={catalog} onOpenBlueprint={() => select('blueprint')} /></div>
     {view === 'builds' && <div className={styles.area}><BuildHistory projectId={project.id} token={token} /></div>}
-    <div hidden={(view === 'lab' || view === 'builds') && !split} ref={area} className={styles.area} onDragOver={e => {
+    <div hidden={view === 'builds' && !split} ref={area} className={styles.area} onDragOver={e => {
       if (e.dataTransfer.types.includes('text/plain')) { e.preventDefault(); setDragOver(true); }
     }} onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node)) setDragOver(false); }}
       onDrop={e => {
@@ -99,7 +71,7 @@ export function ProjectWorkspace({ project, token, viewerId, onBack }: { project
       }}>
       <div className={styles.panes} style={split ? { gridTemplateColumns: `minmax(0, ${ratio}fr) 8px minmax(0, ${100 - ratio}fr)` } : undefined}>
         <div className={styles.pane} hidden={!split && view !== 'blueprint'}>
-          <BlueprintEditor onSaved={setCanvas} onValidate={() => { setFocusCanvas(n => n + 1); select('lab'); }}
+          <BlueprintEditor onSaved={ignoreSavedBlueprint}
             projectId={project.id} token={token} viewerId={viewerId} compact={split} onDirtyChange={setBlueprintDirty}
             catalog={catalog} catalogError={catalogError} onModuleUploaded={moduleUploaded}
             onOpenDataDesigner={() => select('data')} dataModelRefreshKey={dataModelRevision ?? -1} />

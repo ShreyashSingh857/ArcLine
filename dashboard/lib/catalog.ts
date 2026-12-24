@@ -1,6 +1,12 @@
 import type { AbstractModule } from './composition.ts';
 
-export type ModuleManifest = AbstractModule & { schemaVersion: 1; entrypoint: string };
+export type ModuleManifest = AbstractModule & {
+  schemaVersion: 1; entrypoint?: string; kind?: 'function' | 'micro-module' | 'module' | 'composite';
+  composition?: { nodes: { id: string; moduleVersionId: string; config?: Record<string, unknown> }[];
+    edges: { source: string; sourcePort: string; target: string; targetPort: string }[];
+    inputs: { portId: string; nodeId: string; targetPort: string }[];
+    outputs: { portId: string; nodeId: string; sourcePort: string }[] };
+};
 export type CatalogModule = {
   id: string; name: string; versionId: string; version: string; description?: string;
   ownerId?: string; visibility?: 'public' | 'private'; isDemo?: boolean;
